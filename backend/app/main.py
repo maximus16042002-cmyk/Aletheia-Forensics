@@ -1,0 +1,40 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.auth import router as auth_router
+from app.api.v1.health import router as health_router
+from app.core.config import settings
+from app.core.startup import validate_startup
+from app.middleware.auth import JWTValidationMiddleware
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    validate_startup()
+    yield
+
+
+app = FastAPI(
+    title=settings.project_name,
+    version=settings.version,
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.add_middleware(JWTValidationMiddleware)
+
+app.include_router(auth_router, prefix=settings.api_v1_prefix)
+app.include_router(health_router, prefix=settings.api_v1_prefix)
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    return {"service": settings.project_name, "status": "ok"}
