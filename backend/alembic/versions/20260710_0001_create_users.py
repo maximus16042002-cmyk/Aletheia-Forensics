@@ -46,7 +46,7 @@ def upgrade() -> None:
         )
         VALUES (
             '00000000-0000-0000-0000-000000000001',
-            'admin@forensics.local',
+            'admin@aletheia.ai',
             '$2b$12$9hGH1hxCvVldQwBEC6H1LuQFKbIkaE3rr4m7HQdAHXOIKGKaiB5ga',
             'Admin',
             true,

@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
+from app.api.v1.cases import router as cases_router
+from app.api.v1.evidence import router as evidence_router
 from app.core.config import settings
 from app.core.startup import validate_startup
 from app.middleware.auth import JWTValidationMiddleware
@@ -33,6 +35,8 @@ app.add_middleware(JWTValidationMiddleware)
 
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(health_router, prefix=settings.api_v1_prefix)
+app.include_router(cases_router, prefix=f"{settings.api_v1_prefix}/cases", tags=["cases"])
+app.include_router(evidence_router, prefix=settings.api_v1_prefix, tags=["evidence"])
 
 
 @app.get("/")

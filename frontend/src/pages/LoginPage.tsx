@@ -9,7 +9,7 @@ export function LoginPage() {
   const location = useLocation();
   const login = useAuthStore((state) => state.login);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const [email, setEmail] = useState("admin@forensics.local");
+  const [email, setEmail] = useState("admin@aletheia.ai");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);

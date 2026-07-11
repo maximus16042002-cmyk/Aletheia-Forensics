@@ -11,10 +11,19 @@ const buttonVariants = cva(
       variant: {
         default: "bg-slate-950 text-white hover:bg-slate-800",
         outline: "border border-slate-300 bg-white hover:bg-slate-100",
+        ghost: "hover:bg-slate-100 hover:text-slate-900",
+        secondary: "bg-slate-100 text-slate-900 hover:bg-slate-200",
+      },
+      size: {
+        default: "h-10 px-4 py-2",
+        sm: "h-9 rounded-md px-3",
+        lg: "h-11 rounded-md px-8",
+        icon: "h-10 w-10",
       },
     },
     defaultVariants: {
       variant: "default",
+      size: "default",
     },
   },
 );
@@ -27,12 +36,13 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
 export function Button({
   className,
   variant,
+  size,
   asChild = false,
   ...props
 }: ButtonProps) {
   const Comp = asChild ? Slot : "button";
   return (
-    <Comp className={cn(buttonVariants({ variant, className }))} {...props} />
+    <Comp className={cn(buttonVariants({ variant, size, className }))} {...props} />
   );
 }
 
