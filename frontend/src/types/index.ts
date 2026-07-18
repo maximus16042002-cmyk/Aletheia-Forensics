@@ -44,3 +44,5 @@ export interface Evidence {
   uploaded_by: string;
   uploaded_at: string;
 }
+
+export * from './analysis';

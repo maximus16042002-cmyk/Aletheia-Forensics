@@ -30,5 +30,25 @@ export const casesApi = {
   delete: async (id: string) => {
     const res = await apiClient.delete(`/cases/${id}`);
     return res.data;
+  },
+
+  archive: async (id: string) => {
+    const res = await apiClient.post<Case>(`/cases/${id}/archive`);
+    return res.data;
+  },
+
+  restore: async (id: string) => {
+    const res = await apiClient.post<Case>(`/cases/${id}/restore`);
+    return res.data;
+  },
+
+  duplicate: async (id: string) => {
+    const res = await apiClient.post<Case>(`/cases/${id}/duplicate`);
+    return res.data;
+  },
+
+  export: async (id: string) => {
+    const res = await apiClient.get(`/cases/${id}/export`);
+    return res.data;
   }
 };

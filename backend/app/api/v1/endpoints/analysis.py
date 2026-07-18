@@ -1,0 +1,84 @@
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from sqlalchemy.orm import Session
+from uuid import UUID
+
+from app.api.v1.deps import get_current_user
+from app.db.session import get_db
+from app.models.user import User
+from app.models.case import Case
+from app.models.evidence import EvidenceFile
+from app.models.analysis import AnalysisResult
+from app.schemas.analysis import AnalysisResultResponse
+from app.services.analysis import analysis_service
+
+router = APIRouter()
+
+@router.post("/cases/{case_id}/evidence/{evidence_id}/analyze", response_model=AnalysisResultResponse)
+def trigger_analysis(
+    case_id: UUID,
+    evidence_id: UUID,
+    background_tasks: BackgroundTasks,
+    analysis_type: str = "EXIF",
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    case = db.query(Case).filter(Case.id == str(case_id)).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    evidence = db.query(EvidenceFile).filter(
+        EvidenceFile.id == str(evidence_id),
+        EvidenceFile.case_id == str(case_id)
+    ).first()
+    
+    if not evidence:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+        
+    if analysis_type != "EXIF":
+        raise HTTPException(status_code=400, detail="Unsupported analysis type")
+
+    if evidence.mime_type not in analysis_service.SUPPORTED_MIME_TYPES:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Unsupported file format for analysis: {evidence.mime_type}"
+        )
+
+    # Create pending analysis result
+    analysis = AnalysisResult(
+        evidence_id=str(evidence.id),
+        analysis_type=analysis_type,
+        status="PENDING"
+    )
+    db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+
+    # Enqueue background task
+    background_tasks.add_task(analysis_service.process_analysis, analysis.id)
+
+    return analysis
+
+@router.get("/cases/{case_id}/evidence/{evidence_id}/analysis", response_model=list[AnalysisResultResponse])
+def get_analysis_results(
+    case_id: UUID,
+    evidence_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    case = db.query(Case).filter(Case.id == str(case_id)).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    evidence = db.query(EvidenceFile).filter(
+        EvidenceFile.id == str(evidence_id),
+        EvidenceFile.case_id == str(case_id)
+    ).first()
+    
+    if not evidence:
+        raise HTTPException(status_code=404, detail="Evidence not found")
+
+    results = db.query(AnalysisResult)\
+        .filter(AnalysisResult.evidence_id == str(evidence.id))\
+        .order_by(AnalysisResult.created_at.desc())\
+        .all()
+    return results

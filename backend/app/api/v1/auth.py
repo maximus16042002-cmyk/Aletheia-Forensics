@@ -5,7 +5,7 @@ from app.api.v1.deps import get_current_user, require_roles
 from app.core.security import Role
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.auth import AuthResponse, LoginRequest, RefreshRequest, TokenPair, UserRead
+from app.schemas.auth import AuthResponse, LoginRequest, RegisterRequest, RefreshRequest, TokenPair, UserRead
 from app.services.auth import (
     InactiveUserError,
     InvalidCredentialsError,
@@ -14,6 +14,8 @@ from app.services.auth import (
     create_token_pair,
     refresh_tokens,
     revoke_refresh_tokens,
+    hash_password,
+    get_user_by_email,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -40,6 +42,29 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
         refresh_token=refresh_token,
         user=UserRead.model_validate(user),
     )
+
+
+@router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> UserRead:
+    existing_user = get_user_by_email(db, payload.email)
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered",
+        )
+
+    user = User(
+        full_name=payload.full_name,
+        email=payload.email.lower(),
+        password_hash=hash_password(payload.password),
+        role=Role.investigator,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    return UserRead.model_validate(user)
 
 
 @router.post("/refresh", response_model=TokenPair)

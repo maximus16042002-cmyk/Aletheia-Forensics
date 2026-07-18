@@ -21,6 +21,30 @@ def test_valid_login_succeeds(client: TestClient) -> None:
     assert data["user"]["role"] == Role.admin
 
 
+def test_register_new_user_succeeds(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "New User", "email": "new@example.com", "password": "Password123!"},
+    )
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["email"] == "new@example.com"
+    assert data["full_name"] == "New User"
+    assert data["role"] == Role.investigator
+    assert "access_token" not in data
+
+
+def test_register_duplicate_email_fails(client: TestClient) -> None:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "New User", "email": "admin@example.com", "password": "Password123!"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Email already registered"
+
+
 def test_invalid_login_fails(client: TestClient) -> None:
     response = login(client, "admin@example.com", "wrong-password")
 

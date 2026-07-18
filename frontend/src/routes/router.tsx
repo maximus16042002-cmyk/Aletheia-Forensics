@@ -1,9 +1,11 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 
 import { AdminPage } from "@/pages/AdminPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { HealthPage } from "@/pages/HealthPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { RegisterPage } from "@/pages/RegisterPage";
+import { LandingPage } from "@/pages/LandingPage";
 import { ProtectedRoute } from "@/routes/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import { CasesListPage } from "@/pages/CasesListPage";
@@ -12,11 +14,18 @@ import { CaseDetailsPage } from "@/pages/CaseDetailsPage";
 
 export const router = createBrowserRouter([
   {
+    path: "/",
+    element: <LandingPage />,
+  },
+  {
     path: "/login",
     element: <LoginPage />,
   },
   {
-    path: "/",
+    path: "/register",
+    element: <RegisterPage />,
+  },
+  {
     element: (
       <ProtectedRoute>
         <AppLayout />
@@ -24,35 +33,27 @@ export const router = createBrowserRouter([
     ),
     children: [
       {
-        index: true,
-        element: <Navigate to="/dashboard" replace />,
-      },
-      {
-        path: "dashboard",
+        path: "/dashboard",
         element: <DashboardPage />,
       },
       {
-        path: "health",
+        path: "/health",
         element: <HealthPage />,
       },
       {
-        path: "cases",
+        path: "/cases",
         element: <CasesListPage />,
       },
       {
-        path: "cases/new",
+        path: "/cases/new",
         element: <CaseFormPage />,
       },
       {
-        path: "cases/:id",
-        element: <CaseDetailsPage />,
-      },
-      {
-        path: "cases/:id/edit",
+        path: "/cases/:id/edit",
         element: <CaseFormPage />,
       },
       {
-        path: "admin",
+        path: "/admin",
         element: (
           <ProtectedRoute roles={["Admin"]}>
             <AdminPage />
@@ -60,5 +61,13 @@ export const router = createBrowserRouter([
         ),
       },
     ]
+  },
+  {
+    path: "/cases/:id",
+    element: (
+      <ProtectedRoute>
+        <CaseDetailsPage />
+      </ProtectedRoute>
+    ),
   }
 ]);

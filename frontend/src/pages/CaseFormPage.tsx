@@ -4,10 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
-
 import { casesApi } from "@/api/cases";
-import { Button } from "@/components/ui/button";
 
 const caseSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters").max(255),
@@ -18,6 +15,9 @@ const caseSchema = z.object({
 });
 
 type CaseFormValues = z.infer<typeof caseSchema>;
+
+const statusOptions = ["Open", "In Progress", "On Hold", "Completed", "Archived"];
+const priorityOptions = ["Low", "Medium", "High", "Critical"];
 
 export function CaseFormPage() {
   const { id } = useParams();
@@ -45,10 +45,10 @@ export function CaseFormPage() {
   useEffect(() => {
     if (existingCase) {
       form.reset({
-        title: existingCase.title,
+        title:       existingCase.title,
         description: existingCase.description,
-        status: existingCase.status,
-        priority: existingCase.priority,
+        status:      existingCase.status,
+        priority:    existingCase.priority,
         assigned_to: existingCase.assigned_to || "",
       });
     }
@@ -56,7 +56,6 @@ export function CaseFormPage() {
 
   const mutation = useMutation({
     mutationFn: (data: CaseFormValues) => {
-      // nullify empty strings
       const payload = { ...data, assigned_to: data.assigned_to || null };
       return isEditing ? casesApi.update(id!, payload) : casesApi.create(payload);
     },
@@ -68,109 +67,127 @@ export function CaseFormPage() {
     },
   });
 
-  const onSubmit = (data: CaseFormValues) => {
-    mutation.mutate(data);
-  };
-
   if (isEditing && isFetching) {
-    return <div className="flex justify-center p-20"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>;
+    return (
+      <div className="flex items-center justify-center h-64">
+        <span className="material-symbols-outlined text-4xl text-primary animate-spin">progress_activity</span>
+      </div>
+    );
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-500 w-full">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
+    <div className="animate-fade-in max-w-3xl mx-auto">
+      {/* ── Header ─────────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-md mb-xl">
+        <button
+          onClick={() => navigate(-1)}
+          className="w-10 h-10 rounded-lg bg-surface-container border border-white/5 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-white/10 transition-colors"
+        >
+          <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            {isEditing ? "Edit Case" : "Create New Case"}
+          <h1 className="font-display-lg text-display-lg text-on-surface tracking-tight">
+            {isEditing ? "Edit Case" : "New Investigation"}
           </h1>
-          <p className="text-muted-foreground mt-1">
-            {isEditing ? `Updating case ${existingCase?.case_number}` : "Start a new forensic investigation."}
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            {isEditing
+              ? `Updating case ${existingCase?.case_number}`
+              : "Start a new forensic investigation."}
           </p>
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-xl p-6 md:p-8 shadow-sm">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Case Title</label>
+      {/* ── Form card ───────────────────────────────────────────────────── */}
+      <div className="bg-[#121214] border border-white/5 rounded-xl p-lg md:p-xl">
+        <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} className="space-y-6">
+
+          {/* Case Title */}
+          <Field label="Case Title" error={form.formState.errors.title?.message}>
             <input
               {...form.register("title")}
-              className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
-              placeholder="e.g. Operation Alpha"
+              className="form-input"
+              placeholder="e.g. Operation Manticore / Network Breach Q3"
             />
-            {form.formState.errors.title && (
-              <p className="text-sm text-destructive">{form.formState.errors.title.message}</p>
-            )}
-          </div>
+          </Field>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Description</label>
+          {/* Description */}
+          <Field label="Description" error={form.formState.errors.description?.message}>
             <textarea
               {...form.register("description")}
-              className="w-full px-3 py-2 bg-background border border-border rounded-md min-h-[120px] focus:outline-none focus:ring-1 focus:ring-primary"
+              className="form-input min-h-[120px] resize-none"
               placeholder="Provide background information on this investigation..."
             />
-            {form.formState.errors.description && (
-              <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>
-            )}
-          </div>
+          </Field>
 
+          {/* Priority + Status */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Priority</label>
-              <select
-                {...form.register("priority")}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
-                <option value="Critical">Critical</option>
+            <Field label="Priority">
+              <select {...form.register("priority")} className="form-input">
+                {priorityOptions.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Status</label>
-              <select
-                {...form.register("status")}
-                className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="Open">Open</option>
-                <option value="In Progress">In Progress</option>
-                <option value="On Hold">On Hold</option>
-                <option value="Completed">Completed</option>
-                <option value="Archived">Archived</option>
+            </Field>
+            <Field label="Status">
+              <select {...form.register("status")} className="form-input">
+                {statusOptions.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
-            </div>
+            </Field>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Assigned Analyst ID (Optional)</label>
+          {/* Assigned Analyst */}
+          <Field label="Assigned Analyst ID (Optional)">
             <input
               {...form.register("assigned_to")}
-              className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary font-mono text-sm"
+              className="form-input font-mono"
               placeholder="e.g. 00000000-0000-0000-0000-000000000002"
             />
-          </div>
+          </Field>
 
-          <div className="pt-4 flex justify-end gap-3 border-t border-border">
-            <Button type="button" variant="ghost" onClick={() => navigate(-1)} disabled={mutation.isPending}>
+          {/* Submit error */}
+          {mutation.isError && (
+            <div className="flex items-center gap-2 p-3 bg-error/10 border border-error/20 rounded-lg">
+              <span className="material-symbols-outlined text-error text-[18px]">error</span>
+              <p className="font-technical-sm text-technical-sm text-error">
+                Failed to save. Please check your inputs and try again.
+              </p>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              disabled={mutation.isPending}
+              className="px-md py-sm rounded-lg border border-white/10 font-technical-sm text-technical-sm text-on-surface hover:bg-white/5 transition-colors disabled:opacity-50"
+            >
               Cancel
-            </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            </button>
+            <button
+              type="submit"
+              disabled={mutation.isPending}
+              className="flex items-center gap-2 bg-primary text-on-primary px-md py-sm rounded-lg font-technical-sm text-technical-sm hover:bg-primary-fixed transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed glow-primary"
+            >
               {mutation.isPending ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
               ) : (
-                <Save className="w-4 h-4 mr-2" />
+                <span className="material-symbols-outlined text-[18px]">{isEditing ? "save" : "add"}</span>
               )}
               {isEditing ? "Save Changes" : "Create Case"}
-            </Button>
+            </button>
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+// ─── Field wrapper ─────────────────────────────────────────────────────────
+function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
+  return (
+    <div className="space-y-2">
+      <label className="font-technical-sm text-technical-sm text-on-surface-variant">{label}</label>
+      {children}
+      {error && <p className="font-label-xs text-label-xs text-error">{error}</p>}
     </div>
   );
 }

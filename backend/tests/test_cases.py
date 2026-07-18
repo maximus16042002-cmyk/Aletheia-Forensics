@@ -104,3 +104,76 @@ def test_case_search_and_filter(client: TestClient, admin_headers: dict[str, str
     res = client.get("/api/v1/cases?priority=Critical", headers=admin_headers)
     assert len(res.json()) == 1
     assert res.json()[0]["priority"] == "Critical"
+
+
+def test_archive_case(client: TestClient, admin_token: str):
+    # Create case
+    case_resp = client.post(
+        "/api/v1/cases",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"title": "Test Archive", "description": "Desc"}
+    )
+    case_id = case_resp.json()["id"]
+
+    # Archive
+    resp = client.post(
+        f"/api/v1/cases/{case_id}/archive",
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "Archived"
+
+def test_restore_case(client: TestClient, admin_token: str):
+    # Create case
+    case_resp = client.post(
+        "/api/v1/cases",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"title": "Test Restore", "description": "Desc", "status": "Archived"}
+    )
+    case_id = case_resp.json()["id"]
+
+    # Restore
+    resp = client.post(
+        f"/api/v1/cases/{case_id}/restore",
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "Open"
+
+def test_duplicate_case(client: TestClient, admin_token: str):
+    case_resp = client.post(
+        "/api/v1/cases",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"title": "Test Duplicate", "description": "Desc"}
+    )
+    case_id = case_resp.json()["id"]
+
+    # Duplicate
+    resp = client.post(
+        f"/api/v1/cases/{case_id}/duplicate",
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["title"] == "Test Duplicate - Copy"
+    assert data["id"] != case_id
+
+def test_export_case(client: TestClient, admin_token: str):
+    case_resp = client.post(
+        "/api/v1/cases",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"title": "Test Export", "description": "Desc"}
+    )
+    case_id = case_resp.json()["id"]
+
+    # Export
+    resp = client.get(
+        f"/api/v1/cases/{case_id}/export",
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "case" in data
+    assert "evidence" in data
+    assert "analysis" in data
+    assert data["case"]["id"] == case_id

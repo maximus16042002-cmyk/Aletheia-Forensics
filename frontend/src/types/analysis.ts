@@ -1,0 +1,47 @@
+export type AnalysisStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+export type AnalysisType = "EXIF" | "ELA" | "AI_DETECTION";
+
+export interface ExifResultData {
+    camera_make?: string;
+    camera_model?: string;
+    software?: string;
+    creation_timestamp?: string;
+    modification_timestamp?: string;
+    gps_coordinates?: string;
+    dimensions?: string;
+    mime_type?: string;
+    file_size?: number;
+    [key: string]: unknown;
+}
+
+export interface ElaResultData {
+    compression_quality?: number;
+    max_difference?: number;
+    average_difference?: number;
+    percentage_of_pixels_above_threshold?: number;
+    number_of_connected_high_difference_regions?: number;
+    ela_anomaly_score?: number;
+    interpretation?: string;
+    dimensions?: string;
+    [key: string]: unknown;
+}
+
+export interface AiDetectionResultData {
+    verdict?: "Generated" | "Inconclusive";
+    confidence?: number;
+    evidence?: string[];
+    generator?: string | null;
+    [key: string]: unknown;
+}
+
+export interface AnalysisResult {
+    id: string;
+    evidence_id: string;
+    analysis_type: AnalysisType;
+    status: AnalysisStatus;
+    result_data: ExifResultData | ElaResultData | AiDetectionResultData | null;
+    output_file_path: string | null;
+    error_message: string | null;
+    created_at: string;
+    updated_at: string;
+}

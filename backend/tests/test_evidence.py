@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from unittest.mock import AsyncMock
 
 def login(client: TestClient, email: str, password: str):
     return client.post("/api/v1/auth/login", json={"email": email, "password": password})
@@ -55,6 +56,20 @@ def test_upload_evidence_success_and_hash(client: TestClient, admin_headers: dic
     expected_hash = hashlib.sha256(file_content).hexdigest()
     assert data["file_hash"] == expected_hash
 
+
+def test_upload_evidence_recovers_image_mime_type(client: TestClient, admin_headers: dict[str, str], sample_case_id: str, monkeypatch) -> None:
+    import app.api.v1.evidence as evidence_module
+
+    monkeypatch.setattr(evidence_module.storage_service, "upload_file", AsyncMock(side_effect=lambda path, *_: path))
+    response = client.post(
+        f"/api/v1/cases/{sample_case_id}/evidence",
+        files={"file": ("camera-image.jpg", b"image bytes", "application/octet-stream")},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["mime_type"] == "image/jpeg"
+
 def test_upload_evidence_invalid_extension(client: TestClient, admin_headers: dict[str, str], sample_case_id: str) -> None:
     files = {"file": ("malware.exe", b"bad stuff", "application/x-msdownload")}
     res = client.post(f"/api/v1/cases/{sample_case_id}/evidence", files=files, headers=admin_headers)
@@ -105,5 +120,23 @@ def test_delete_evidence(client: TestClient, admin_headers: dict[str, str], samp
     # Get -> 404
     get_res = client.get(f"/api/v1/evidence/{ev_id}", headers=admin_headers)
     assert get_res.status_code == 404
+
+
+def test_evidence_url_returns_storage_signed_url(client: TestClient, admin_headers: dict[str, str], sample_case_id: str, monkeypatch) -> None:
+    import app.api.v1.evidence as evidence_module
+
+    signed_url = "https://example.supabase.co/storage/v1/object/sign/forensics/evidence.jpg?token=test"
+    monkeypatch.setattr(evidence_module.storage_service, "get_signed_url", AsyncMock(return_value=signed_url))
+    monkeypatch.setattr(evidence_module.storage_service, "upload_file", AsyncMock(side_effect=lambda path, *_: path))
+    upload = client.post(
+        f"/api/v1/cases/{sample_case_id}/evidence",
+        files={"file": ("evidence.jpg", b"preview bytes", "image/jpeg")},
+        headers=admin_headers,
+    )
+
+    response = client.get(f"/api/v1/evidence/{upload.json()['id']}/url", headers=admin_headers)
+
+    assert response.status_code == 200
+    assert response.json() == {"url": signed_url}
 
 

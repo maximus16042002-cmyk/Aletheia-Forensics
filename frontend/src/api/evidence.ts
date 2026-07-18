@@ -13,6 +13,16 @@ export const evidenceApi = {
     return res.data;
   },
 
+  getUrl: async (id: string) => {
+    const res = await apiClient.get<{ url: string }>(`/evidence/${id}/url`);
+    return res.data.url;
+  },
+
+  getAnalysisUrl: async (evidenceId: string, analysisId: string) => {
+    const res = await apiClient.get<{ url: string }>(`/evidence/${evidenceId}/analysis/${analysisId}/url`);
+    return res.data.url;
+  },
+
   upload: async (
     caseId: string, 
     file: File, 
@@ -27,9 +37,6 @@ export const evidenceApi = {
     if (metadata?.batch_upload_id) formData.append("batch_upload_id", metadata.batch_upload_id);
 
     const res = await apiClient.post<Evidence>(`/cases/${caseId}/evidence`, formData, {
-      headers: {
-        "Content-Type": "multipart/form-data"
-      },
       onUploadProgress
     });
     return res.data;

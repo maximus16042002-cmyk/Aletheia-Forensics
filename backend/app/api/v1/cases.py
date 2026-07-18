@@ -146,8 +146,12 @@ def update_case(
     return case
 
 
+from app.models.evidence import EvidenceFile
+from app.models.analysis import AnalysisResult
+from app.services.supabase_storage import storage_service
+
 @router.delete("/{id}")
-def delete_case(
+async def delete_case(
     id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -156,7 +160,154 @@ def delete_case(
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
         
-    case.deleted_at = datetime.now(timezone.utc)
+    # Gather evidence and analysis objects
+    evidence_files = db.query(EvidenceFile).filter(EvidenceFile.case_id == id).all()
+    evidence_ids = [e.id for e in evidence_files]
+    
+    storage_paths_to_delete = []
+    
+    if evidence_ids:
+        analyses = db.query(AnalysisResult).filter(AnalysisResult.evidence_id.in_(evidence_ids)).all()
+        for analysis in analyses:
+            if analysis.output_file_path:
+                storage_paths_to_delete.append(analysis.output_file_path)
+                
+        # Delete analysis rows
+        db.query(AnalysisResult).filter(AnalysisResult.evidence_id.in_(evidence_ids)).delete(synchronize_session=False)
+
+    for ev in evidence_files:
+        if ev.storage_path:
+            storage_paths_to_delete.append(ev.storage_path)
+            
+    # Delete evidence rows
+    db.query(EvidenceFile).filter(EvidenceFile.case_id == id).delete(synchronize_session=False)
+        
+    # Hard delete the case
+    db.delete(case)
+    
+    # Commit database changes first
+    db.commit()
+    
+    # Delete from storage
+    for path in storage_paths_to_delete:
+        try:
+            await storage_service.delete_file(path)
+        except Exception as e:
+            print(f"[ERROR] Failed to delete storage object {path}: {e}")
+    
+    return {"success": True}
+
+
+@router.post("/{id}/archive", response_model=CaseRead)
+def archive_case(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    case = get_base_query(db, current_user).filter(Case.id == id).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    
+    case.status = CaseStatus.ARCHIVED
     db.add(case)
     db.commit()
-    return {"success": True}
+    db.refresh(case)
+    return case
+
+
+@router.post("/{id}/restore", response_model=CaseRead)
+def restore_case(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    case = get_base_query(db, current_user).filter(Case.id == id).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    
+    case.status = CaseStatus.OPEN
+    db.add(case)
+    db.commit()
+    db.refresh(case)
+    return case
+
+
+@router.post("/{id}/duplicate", response_model=CaseRead)
+def duplicate_case(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    original_case = get_base_query(db, current_user).filter(Case.id == id).first()
+    if not original_case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    
+    case_number = generate_case_number(db)
+    
+    new_case = Case(
+        case_number=case_number,
+        title=f"{original_case.title} - Copy",
+        description=original_case.description,
+        status=CaseStatus.OPEN,
+        priority=original_case.priority,
+        created_by=current_user.id,
+        assigned_to=original_case.assigned_to,
+    )
+    db.add(new_case)
+    db.commit()
+    db.refresh(new_case)
+    return new_case
+
+
+@router.get("/{id}/export")
+def export_case(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    case = get_base_query(db, current_user).filter(Case.id == id).first()
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+        
+    evidence_files = db.query(EvidenceFile).filter(EvidenceFile.case_id == id).all()
+    evidence_ids = [e.id for e in evidence_files]
+    analyses = []
+    if evidence_ids:
+        analyses = db.query(AnalysisResult).filter(AnalysisResult.evidence_id.in_(evidence_ids)).all()
+        
+    export_data = {
+        "case": {
+            "id": case.id,
+            "case_number": case.case_number,
+            "title": case.title,
+            "description": case.description,
+            "status": case.status,
+            "priority": case.priority,
+            "created_by": case.created_by,
+            "assigned_to": case.assigned_to,
+            "created_at": case.created_at.isoformat(),
+        },
+        "evidence": [
+            {
+                "id": ev.id,
+                "filename": ev.filename,
+                "original_filename": ev.original_filename,
+                "mime_type": ev.mime_type,
+                "file_size": ev.file_size,
+                "file_hash": ev.file_hash,
+                "uploaded_at": ev.uploaded_at.isoformat()
+            } for ev in evidence_files
+        ],
+        "analysis": [
+            {
+                "id": a.id,
+                "evidence_id": a.evidence_id,
+                "analysis_type": a.analysis_type,
+                "status": a.status,
+                "result_data": a.result_data,
+                "created_at": a.created_at.isoformat()
+            } for a in analyses
+        ]
+    }
+    
+    return export_data

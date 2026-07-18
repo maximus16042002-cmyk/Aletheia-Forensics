@@ -16,6 +16,7 @@ class User(Base):
         String(36), primary_key=True, default=lambda: str(uuid4())
     )
     email: Mapped[str] = mapped_column(String(320), nullable=False, index=True)
+    full_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(32), nullable=False, default=Role.analyst)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

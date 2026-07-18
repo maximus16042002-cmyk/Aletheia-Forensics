@@ -33,3 +33,4 @@ class EvidenceFile(Base):
 
     case = relationship("Case", back_populates="evidence_files")
     uploader = relationship("User", foreign_keys=[uploaded_by])
+    analysis_results = relationship("AnalysisResult", back_populates="evidence", cascade="all, delete-orphan")

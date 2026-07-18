@@ -38,6 +38,8 @@ class Settings(BaseSettings):
         "http://frontend:5173",
     ]
 
+    ela_jpeg_quality: int = 95
+
     @property
     def is_database_configured(self) -> bool:
         return "<project-ref>" not in self.database_url and "<password>" not in self.database_url

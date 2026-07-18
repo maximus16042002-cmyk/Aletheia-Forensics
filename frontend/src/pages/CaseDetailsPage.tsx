@@ -1,12 +1,18 @@
-import { useState, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { casesApi } from "@/api/cases";
 import { evidenceApi } from "@/api/evidence";
+import { analysisApi } from "@/api/analysis";
+import { storageApi } from "@/api/storage";
+import { reportsApi } from "@/api/reports";
 import { Evidence } from "@/types";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, Edit, UploadCloud, FileText, Trash2, Loader2, AlertCircle, HardDrive, FolderOpen, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
+import { AnalysisType } from "@/types/analysis";
+import { EvidenceAnalysisModal } from "@/components/evidence/EvidenceAnalysisModal";
+import { AnalysisHistory } from "@/components/evidence/AnalysisHistory";
+import { EvidencePreviewModal } from "@/components/evidence/EvidencePreviewModal";
+import { formatAnalystName } from "@/lib/utils";
 
 const formatBytes = (bytes: number, decimals = 2) => {
   if (!+bytes) return '0 Bytes'
@@ -15,6 +21,26 @@ const formatBytes = (bytes: number, decimals = 2) => {
   const sizes = ['Bytes', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`
+}
+
+function EvidencePreviewImage({ evidenceId }: { evidenceId: string }) {
+  const [hasError, setHasError] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: url, isLoading, isError } = useQuery({
+    queryKey: ["evidenceUrl", evidenceId],
+    queryFn: () => storageApi.getEvidenceUrl(evidenceId),
+    staleTime: 50 * 60 * 1000,
+  });
+
+  if (isLoading) {
+    return <div className="absolute inset-0 flex items-center justify-center bg-surface-container-lowest"><span className="material-symbols-outlined animate-spin text-on-surface-variant">progress_activity</span></div>;
+  }
+  
+  if (!url || isError || hasError) {
+    return <button type="button" onClick={() => { setHasError(false); queryClient.invalidateQueries({ queryKey: ["evidenceUrl", evidenceId] }); }} className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container"><span className="material-symbols-outlined">image_not_supported</span><span className="font-label-xs text-label-xs">Retry preview</span></button>;
+  }
+
+  return <img src={url} alt="Evidence preview" className="w-full h-full object-contain" onError={() => setHasError(true)} />;
 }
 
 type UploadQueueItem = {
@@ -33,65 +59,165 @@ type UploadQueueItem = {
 export function CaseDetailsPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const folderInputRef = useRef<HTMLInputElement>(null);
-  const dropZoneRef = useRef<HTMLDivElement>(null);
   
   const [uploadQueue, setUploadQueue] = useState<UploadQueueItem[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [selectedEvidenceItem, setSelectedEvidenceItem] = useState<Evidence | null>(null);
+
+  // Modal State
+  const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
+  const [selectedAnalysisType, setSelectedAnalysisType] = useState<AnalysisType>("EXIF");
+  const [selectedAnalysisId, setSelectedAnalysisId] = useState<string | undefined>(undefined);
 
   const { data: caseData, isLoading: caseLoading } = useQuery({
     queryKey: ["case", id],
     queryFn: () => casesApi.get(id!),
   });
 
-  const { data: evidence, isLoading: evidenceLoading } = useQuery({
+  
+  const archiveCaseMutation = useMutation({
+    mutationFn: () => casesApi.archive(id!),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["case", id] }),
+  });
+
+  const restoreCaseMutation = useMutation({
+    mutationFn: () => casesApi.restore(id!),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["case", id] }),
+  });
+
+  const duplicateCaseMutation = useMutation({
+    mutationFn: () => casesApi.duplicate(id!),
+    onSuccess: (newCase) => navigate(`/cases/${newCase.id}`),
+  });
+
+  const exportCaseMutation = useMutation({
+    mutationFn: () => casesApi.export(id!),
+    onSuccess: (data) => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `case_${data.case.case_number}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  });
+
+  const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  const reportMutation = useMutation({
+    mutationFn: () => reportsApi.downloadInvestigationReport(id!),
+    onSuccess: (pdf) => {
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `aletheia-investigation-${caseData?.case_number ?? "report"}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    },
+  });
+
+  const deleteCaseMutation = useMutation({
+    mutationFn: () => casesApi.delete(id!),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cases"] });
+      navigate("/cases");
+    },
+    onError: (err) => {
+      console.error("Failed to delete case:", err);
+      alert("Failed to delete case.");
+    }
+  });
+
+  const { data: evidence } = useQuery({
     queryKey: ["evidence", id],
     queryFn: () => evidenceApi.list(id!),
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: evidenceApi.delete,
+  const triggerExifMutation = useMutation({
+    mutationFn: (evidenceId: string) => analysisApi.triggerExif(id!, evidenceId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["evidence", id] });
+      queryClient.invalidateQueries({ queryKey: ["analysis"] });
     }
   });
+
+  const triggerElaMutation = useMutation({
+    mutationFn: (evidenceId: string) => analysisApi.triggerEla(evidenceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["analysis"] });
+    }
+  });
+
+  const triggerAiDetectionMutation = useMutation({
+    mutationFn: (evidenceId: string) => analysisApi.triggerAiDetection(evidenceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["analysis"] });
+    }
+  });
+
+  const handleRunAnalysis = async (evidenceId: string, type: AnalysisType) => {
+    try {
+      let result;
+      if (type === "EXIF") {
+        result = await triggerExifMutation.mutateAsync(evidenceId);
+      } else if (type === "ELA") {
+        result = await triggerElaMutation.mutateAsync(evidenceId);
+      } else if (type === "AI_DETECTION") {
+        result = await triggerAiDetectionMutation.mutateAsync(evidenceId);
+      }
+      
+      if (result) {
+        setSelectedAnalysisType(type);
+        setSelectedAnalysisId(result.id);
+        setIsAnalysisModalOpen(true);
+      }
+    } catch (err) {
+      console.error(`Failed to trigger ${type} analysis:`, err);
+      alert(`Failed to trigger ${type} analysis.`);
+    }
+  };
 
   const processQueue = async (queue: UploadQueueItem[]) => {
     if (!id) return;
     setIsUploading(true);
     
-    // Process sequentially
     for (let i = 0; i < queue.length; i++) {
       const item = queue[i];
       if (item.status !== "pending") continue;
       
       if (item.file.size > 100 * 1024 * 1024) {
-        setUploadQueue(prev => prev.map((q, idx) => idx === i ? { ...q, status: "error", error: "File exceeds 100MB limit" } : q));
+        setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: "error", error: "File exceeds 100MB limit" } : q));
         continue;
       }
       
-      setUploadQueue(prev => prev.map((q, idx) => idx === i ? { ...q, status: "uploading", progress: 0 } : q));
+      setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: "uploading", progress: 0 } : q));
       
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await evidenceApi.upload(id, item.file, (progressEvent: any) => {
           const percentCompleted = Math.round((progressEvent.loaded * 100) / (progressEvent.total || item.file.size));
-          setUploadQueue(prev => prev.map((q, idx) => idx === i ? { ...q, progress: percentCompleted } : q));
+          setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, progress: percentCompleted } : q));
         }, item.metadata);
         
-        setUploadQueue(prev => prev.map((q, idx) => idx === i ? { ...q, status: "success", progress: 100 } : q));
+        setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: "success", progress: 100 } : q));
         queryClient.invalidateQueries({ queryKey: ["evidence", id] });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (err: any) {
         if (err.response?.status === 409 && err.response?.data?.detail?.code === "DUPLICATE_EVIDENCE") {
-          setUploadQueue(prev => prev.map((q, idx) => idx === i ? { ...q, status: "duplicate", error: "Duplicate evidence already exists" } : q));
+          setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: "duplicate", error: "Duplicate file" } : q));
+          setTimeout(() => {
+            setUploadQueue(prev => prev.filter(q => q.id !== item.id));
+          }, 4000);
         } else {
-          const errMsg = err.response?.data?.detail || "Upload failed";
-          // Unpack nested detail if it's a dict (fallback)
-          const finalMsg = typeof errMsg === 'object' ? (errMsg.message || JSON.stringify(errMsg)) : errMsg;
-          setUploadQueue(prev => prev.map((q, idx) => idx === i ? { ...q, status: "error", error: finalMsg } : q));
+          setUploadQueue(prev => prev.map(q => q.id === item.id ? { ...q, status: "error", error: "Upload failed" } : q));
         }
       }
     }
@@ -102,7 +228,6 @@ export function CaseDetailsPage() {
   const handleFilesSelected = (files: FileList | File[]) => {
     const batchId = crypto.randomUUID();
     const newQueueItems: UploadQueueItem[] = Array.from(files).map(file => {
-      // file.webkitRelativePath is populated if a directory was selected
       const relativePath = file.webkitRelativePath || file.name;
       const parts = relativePath.split("/");
       const originalFolderPath = parts.length > 1 ? parts[0] : undefined;
@@ -120,15 +245,19 @@ export function CaseDetailsPage() {
       };
     });
 
-    setUploadQueue(prev => {
-      const next = [...prev, ...newQueueItems];
-      if (!isUploading) {
-        // Start processing if not already
-        setTimeout(() => processQueue(next), 0);
-      }
-      return next;
-    });
+    setUploadQueue(prev => [...prev, ...newQueueItems]);
   };
+
+  useEffect(() => {
+    if (!isUploading) {
+      const hasPending = uploadQueue.some(q => q.status === "pending");
+      if (hasPending) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        processQueue(uploadQueue);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadQueue, isUploading]);
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -137,7 +266,6 @@ export function CaseDetailsPage() {
     if (e.target) e.target.value = '';
   };
 
-  // Drag and drop handlers
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -158,7 +286,6 @@ export function CaseDetailsPage() {
     const batchId = crypto.randomUUID();
     const extractedFiles: UploadQueueItem[] = [];
 
-    // Simple recursive traversal for drag-and-drop folders (using webkitGetAsEntry)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const traverseFileTree = async (item: any, path: string = "") => {
       if (item.isFile) {
@@ -198,147 +325,161 @@ export function CaseDetailsPage() {
     }
     
     if (extractedFiles.length > 0) {
-      setUploadQueue(prev => {
-        const next = [...prev, ...extractedFiles];
-        if (!isUploading) setTimeout(() => processQueue(next), 0);
-        return next;
-      });
+      setUploadQueue(prev => [...prev, ...extractedFiles]);
     }
   };
 
-  const clearQueue = () => {
-    setUploadQueue(prev => prev.filter(q => q.status === "pending" || q.status === "uploading"));
-  };
-
   if (caseLoading) {
-    return <div className="flex justify-center p-20"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>;
+    return <div className="flex justify-center items-center h-screen"><span className="material-symbols-outlined text-4xl text-primary animate-spin">progress_activity</span></div>;
   }
-
-  if (!caseData) {
-    return <div className="text-center text-destructive p-20"><AlertCircle className="w-12 h-12 mx-auto mb-4" />Case not found</div>;
-  }
-
-  // Calculate overall progress
-  const totalBytes = uploadQueue.reduce((acc, q) => acc + q.file.size, 0);
-  const uploadedBytes = uploadQueue.reduce((acc, q) => {
-    if (q.status === "success") return acc + q.file.size;
-    if (q.status === "uploading") return acc + (q.file.size * (q.progress / 100));
-    return acc;
-  }, 0);
-  const overallProgress = totalBytes > 0 ? Math.round((uploadedBytes / totalBytes) * 100) : 0;
-  
-  // Group evidence by original folder
-  const groupedEvidence = evidence?.reduce((acc: Record<string, Evidence[]>, item: Evidence) => {
-    const key = item.original_folder_path || "Root Files";
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(item);
-    return acc;
-  }, {});
+  if (!caseData) return <div className="p-20 text-error text-center">Case not found</div>;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/cases"><ArrowLeft className="w-4 h-4" /></Link>
-          </Button>
-          <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-3xl font-bold tracking-tight">{caseData.case_number}</h1>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-secondary text-foreground border-border">{caseData.status}</span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-primary/20 text-primary border-primary/30">{caseData.priority}</span>
-            </div>
-            <p className="text-muted-foreground mt-1">{caseData.title}</p>
+    <div className="bg-background text-on-surface h-screen w-screen overflow-hidden flex flex-col font-body-md text-body-md selection:bg-primary-container/30 animate-fade-in">
+      
+      {/* ── Workspace Context Header ── */}
+      <header className="h-[64px] shrink-0 w-full flex items-center justify-between px-lg bg-surface-dim/90 backdrop-blur-xl border-b border-white/5 z-50">
+        <div className="flex items-center gap-md">
+          <button onClick={() => navigate('/cases')} className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors duration-200 text-on-surface-variant hover:text-on-surface">
+            <span className="material-symbols-outlined">arrow_back</span>
+          </button>
+          <div className="h-6 w-[1px] bg-white/10 mx-sm"></div>
+          <div className="flex items-center gap-sm font-technical-sm text-technical-sm text-on-surface-variant">
+            <span onClick={() => navigate('/cases')} className="hover:text-primary cursor-pointer transition-colors duration-200">Cases</span>
+            <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+            <span className="text-on-surface font-headline-md text-headline-md tracking-tight">{caseData.title}</span>
+          </div>
+          <div className="ml-sm px-2 py-1 rounded bg-secondary-container/20 border border-secondary-container/30 flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_rgba(201,191,255,0.5)]"></div>
+            <span className="font-label-xs text-label-xs text-secondary uppercase tracking-widest">{caseData.case_number}</span>
+          </div>
+          <div className="ml-md pl-md border-l border-white/10 hidden md:flex items-center gap-2 text-on-surface-variant">
+            <span className="material-symbols-outlined text-[16px]">person</span>
+            <span className="font-technical-sm text-technical-sm">{formatAnalystName(caseData.assigned_to)}</span>
+          </div>
+          
+          <div className="ml-auto flex items-center gap-2 relative">
+            <button
+              type="button"
+              onClick={() => reportMutation.mutate()}
+              disabled={reportMutation.isPending}
+              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-fixed transition-colors disabled:opacity-50 font-technical-sm text-technical-sm"
+            >
+              <span className={`material-symbols-outlined text-[18px] ${reportMutation.isPending ? "animate-spin" : ""}`}>{reportMutation.isPending ? "progress_activity" : "picture_as_pdf"}</span>
+              {reportMutation.isPending ? "Generating…" : "Generate Report"}
+            </button>
+            {caseData.status === 'Archived' && (
+              <span className="px-2 py-1 mr-2 rounded bg-surface-container border border-white/10 text-on-surface-variant font-technical-sm text-[12px] uppercase">
+                Archived
+              </span>
+            )}
+            <button 
+              onClick={() => setIsActionsOpen(!isActionsOpen)}
+              className="px-3 py-1.5 rounded bg-surface-container border border-white/10 text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors flex items-center gap-2 font-technical-sm text-technical-sm"
+            >
+              <span className="material-symbols-outlined text-[18px]">settings</span>
+              Case Actions
+              <span className="material-symbols-outlined text-[18px]">expand_more</span>
+            </button>
+
+            {isActionsOpen && (
+              <div className="absolute top-full right-0 mt-2 w-48 bg-surface-container-high border border-white/10 rounded-lg shadow-xl overflow-hidden z-[100] py-1 font-technical-sm text-technical-sm">
+                
+                {caseData.status !== 'Archived' ? (
+                  <button onClick={() => { setIsActionsOpen(false); archiveCaseMutation.mutate(); }} className="w-full text-left px-4 py-2 hover:bg-white/5 text-on-surface flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[16px]">archive</span> Archive Case
+                  </button>
+                ) : (
+                  <button onClick={() => { setIsActionsOpen(false); restoreCaseMutation.mutate(); }} className="w-full text-left px-4 py-2 hover:bg-white/5 text-on-surface flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[16px]">unarchive</span> Restore Case
+                  </button>
+                )}
+
+                <button onClick={() => { setIsActionsOpen(false); duplicateCaseMutation.mutate(); }} className="w-full text-left px-4 py-2 hover:bg-white/5 text-on-surface flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[16px]">content_copy</span> Duplicate Case
+                </button>
+                
+                <button onClick={() => { setIsActionsOpen(false); exportCaseMutation.mutate(); }} className="w-full text-left px-4 py-2 hover:bg-white/5 text-on-surface flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[16px]">download</span> Export as JSON
+                </button>
+                
+                <div className="h-px bg-white/10 my-1"></div>
+                
+                <button 
+                  onClick={() => {
+                    setIsActionsOpen(false);
+                    if (window.confirm("Are you sure you want to permanently delete this case? This will delete all evidence, analysis history, and files.")) {
+                      deleteCaseMutation.mutate();
+                    }
+                  }}
+                  className="w-full text-left px-4 py-2 hover:bg-error/10 text-error flex items-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-[16px]">delete_forever</span> Delete Case
+                </button>
+              </div>
+            )}
           </div>
         </div>
-        <Button asChild variant="outline">
-          <Link to={`/cases/${id}/edit`}><Edit className="w-4 h-4 mr-2" />Edit Case</Link>
-        </Button>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 space-y-6">
-          <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
-            <h2 className="text-lg font-semibold mb-4">Case Description</h2>
-            <p className="text-muted-foreground whitespace-pre-wrap">{caseData.description}</p>
+      {/* ── 3-Pane Layout ── */}
+      <main className="flex-1 flex overflow-hidden w-full relative">
+        
+        {/* Left Sidebar: Evidence Repository */}
+        <aside className="w-[280px] shrink-0 bg-surface border-r border-white/5 flex flex-col z-30">
+          <div className="p-md flex items-center justify-between border-b border-white/5 shrink-0">
+            <h2 className="font-technical-sm text-technical-sm text-on-surface-variant tracking-wider uppercase">Repository</h2>
           </div>
-
-          <div 
-            ref={dropZoneRef}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={`bg-card border-2 rounded-xl shadow-sm overflow-hidden transition-colors ${
-              isDragging ? "border-primary bg-primary/5 border-dashed" : "border-border border-solid"
-            }`}
-          >
-            <div className="p-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold">Digital Evidence</h2>
-                <p className="text-sm text-muted-foreground">Files associated with this investigation</p>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                <input 
-                  type="file" 
-                  multiple
-                  ref={fileInputRef} 
-                  onChange={handleFileInputChange}
-                  className="hidden" 
-                />
-                <input 
-                  type="file" 
-                  // @ts-expect-error React types don't officially support webkitdirectory yet
-                  webkitdirectory="true"
-                  directory="true"
-                  multiple
-                  ref={folderInputRef} 
-                  onChange={handleFileInputChange}
-                  className="hidden" 
-                />
-                <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading} variant="secondary">
-                  <UploadCloud className="w-4 h-4 mr-2" />
-                  Files
-                </Button>
-                <Button onClick={() => folderInputRef.current?.click()} disabled={isUploading}>
-                  <FolderOpen className="w-4 h-4 mr-2" />
-                  Folder
-                </Button>
-              </div>
-            </div>
-
-            {uploadQueue.length > 0 && (
-              <div className="px-6 py-4 bg-secondary/30 border-b border-border space-y-4 max-h-64 overflow-y-auto">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">Batch Upload Queue</h3>
-                  <div className="flex items-center gap-4">
-                    <span className="text-xs text-muted-foreground font-medium">{overallProgress}% Overall</span>
-                    {!isUploading && (
-                      <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={clearQueue}>
-                        Clear Completed
-                      </Button>
-                    )}
-                  </div>
+          <div className="flex-1 overflow-y-auto p-sm">
+            <ul className="space-y-[2px] font-technical-sm text-technical-sm">
+              <li>
+                <div className="flex items-center gap-2 px-2 py-[6px] rounded bg-white/5 text-on-surface border border-white/5">
+                  <span className="material-symbols-outlined text-[18px] text-primary" style={{fontVariationSettings: "'FILL' 1"}}>folder_open</span>
+                  <span className="truncate flex-1">Root Evidence</span>
+                  <span className="font-mono-data text-mono-data text-on-surface-variant">{evidence?.length ?? 0}</span>
                 </div>
-                
-                <div className="w-full bg-secondary rounded-full h-2">
-                  <div className="bg-primary h-2 rounded-full transition-all duration-300" style={{ width: `${overallProgress}%` }}></div>
-                </div>
-                
-                <div className="space-y-2 mt-4">
-                  {uploadQueue.map(item => (
-                    <div key={item.id} className="text-sm flex items-center justify-between bg-background p-2 rounded border border-border">
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        {item.status === "success" ? <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" /> : 
-                         item.status === "duplicate" ? <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" /> :
-                         item.status === "error" ? <XCircle className="w-4 h-4 text-destructive shrink-0" /> :
-                         <Loader2 className={`w-4 h-4 text-muted-foreground shrink-0 ${item.status === 'uploading' ? 'animate-spin' : ''}`} />}
-                        <span className="truncate text-xs font-mono">{item.metadata.relative_path || item.file.name}</span>
+                <ul className="pl-4 mt-[2px] border-l border-white/5 ml-[11px] space-y-[2px]">
+                  {evidence?.map((file: Evidence) => (
+                    <li key={file.id}>
+                      <div 
+                        onClick={() => setSelectedEvidenceItem(file)}
+                        className={`flex items-center gap-2 px-2 py-[6px] rounded cursor-pointer transition-colors group ${selectedEvidenceItem?.id === file.id ? 'bg-primary-container/10 text-primary border-l-2 border-primary' : 'hover:bg-white/5 text-on-surface-variant hover:text-on-surface'}`}
+                      >
+                        <span className="material-symbols-outlined text-[16px]">
+                          {file.mime_type.startsWith('image/') ? 'image' : 'description'}
+                        </span>
+                        <span className="truncate flex-1">{file.relative_path || file.original_filename}</span>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        {item.status === "error" && <span className="text-xs text-destructive truncate max-w-[150px]">{item.error}</span>}
-                        {item.status === "duplicate" && <span className="text-xs text-amber-500 truncate max-w-[200px]">{item.error}</span>}
-                        {item.status === "uploading" && <span className="text-xs text-muted-foreground">{item.progress}%</span>}
+                    </li>
+                  ))}
+                  {evidence?.length === 0 && (
+                     <li className="px-2 py-[6px] text-on-surface-variant/50 italic text-[12px]">No evidence found</li>
+                  )}
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        {/* Main Canvas: Evidence Browser */}
+        <section className="flex-1 bg-background flex flex-col min-w-0 relative">
+          <div className="flex-1 overflow-y-auto p-lg flex flex-col gap-xl" onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+            
+            {/* Upload Queue View */}
+            {uploadQueue.length > 0 && (
+              <div className="mb-4">
+                <h3 className="font-technical-sm text-technical-sm text-on-surface mb-2">Upload Queue</h3>
+                <div className="space-y-2">
+                  {uploadQueue.map(item => (
+                    <div key={item.id} className="p-3 bg-surface border border-white/5 rounded-lg flex items-center gap-3">
+                      {item.status === 'success' ? <span className="material-symbols-outlined text-[#10b981]">check_circle</span> :
+                       item.status === 'error' ? <span className="material-symbols-outlined text-error">cancel</span> :
+                       item.status === 'duplicate' ? <span className="material-symbols-outlined text-tertiary">warning</span> :
+                       <span className="material-symbols-outlined text-on-surface-variant animate-spin">progress_activity</span>}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-technical-sm text-technical-sm text-on-surface truncate">{item.file.name}</p>
+                        {item.status === 'uploading' && <div className="h-1 bg-surface-container-high rounded-full overflow-hidden mt-1"><div className="h-full bg-primary" style={{width: `${item.progress}%`}}></div></div>}
+                        {item.error && <p className="font-label-xs text-label-xs text-error mt-1">{item.error}</p>}
                       </div>
                     </div>
                   ))}
@@ -346,92 +487,153 @@ export function CaseDetailsPage() {
               </div>
             )}
 
-            <div className="divide-y divide-border">
-              {evidenceLoading ? (
-                <div className="p-8 text-center text-muted-foreground animate-pulse">Loading evidence...</div>
-              ) : evidence?.length === 0 ? (
-                <div className="p-12 text-center flex flex-col items-center">
-                  <HardDrive className="w-12 h-12 text-muted-foreground mb-4 opacity-20" />
-                  <h3 className="text-lg font-medium">No evidence uploaded</h3>
-                  <p className="text-sm text-muted-foreground mt-1">Drag and drop files or folders here. SHA256 hashes are generated automatically.</p>
-                </div>
-              ) : (
-                <div className="p-4 space-y-6">
-                  {Object.entries(groupedEvidence || {}).map(([folderName, files]) => (
-                    <div key={folderName} className="space-y-2">
-                      <div className="flex items-center gap-2 px-2 text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                        <FolderOpen className="w-4 h-4" />
-                        {folderName}
-                      </div>
-                      <div className="bg-background rounded-lg border border-border divide-y divide-border overflow-hidden">
-                        {files.map((file: Evidence) => (
-                          <div key={file.id} className="p-3 hover:bg-secondary/20 transition-colors flex items-start gap-4">
-                            <div className="bg-primary/10 p-2 rounded-lg shrink-0">
-                              <FileText className="w-5 h-5 text-primary" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-4">
-                                <h4 className="font-semibold text-sm truncate">{file.relative_path || file.original_filename}</h4>
-                                <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">{formatBytes(file.file_size)}</span>
-                              </div>
-                              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 mt-1 text-xs text-muted-foreground">
-                                <span><span className="font-medium text-foreground/70">Type:</span> {file.mime_type}</span>
-                                <span><span className="font-medium text-foreground/70">Date:</span> {format(new Date(file.uploaded_at), 'MMM dd, yyyy HH:mm')}</span>
-                              </div>
-                              <div className="mt-2 bg-secondary/50 border border-border/50 rounded p-1.5 text-[10px] font-mono break-all text-muted-foreground">
-                                <span className="text-foreground/50 select-none">SHA256: </span>
-                                {file.file_hash}
-                              </div>
-                            </div>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0 -mt-1"
-                              onClick={() => {
-                                if (confirm('Are you sure you want to delete this evidence? This cannot be undone.')) {
-                                  deleteMutation.mutate(file.id);
-                                }
-                              }}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+            {/* Drag & Drop Zone */}
+            <div 
+              onClick={() => fileInputRef.current?.click()}
+              className={`w-full h-[120px] rounded-xl border-2 border-dashed bg-surface-container-lowest/50 flex flex-col items-center justify-center gap-2 transition-all duration-300 cursor-pointer group ${isDragging ? 'border-primary bg-primary/10 scale-[1.02]' : 'border-white/10 hover:border-primary/40 hover:bg-primary/5'}`}
+            >
+              <input type="file" multiple ref={fileInputRef} onChange={handleFileInputChange} className="hidden" />
+              <div className="w-10 h-10 rounded-full bg-surface-container border border-white/5 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/10 transition-all duration-300">
+                <span className="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors">cloud_upload</span>
+              </div>
+              <div className="text-center">
+                <p className="font-body-md text-body-md text-on-surface"><span className="text-primary font-bold">Click to upload files</span> or drag and drop</p>
+                <p className="font-technical-sm text-technical-sm text-on-surface-variant mt-1">Images, Documents, PCAP, Hex Dumps (Max 100MB/file)</p>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <div className="space-y-6">
-          <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
-            <h2 className="text-lg font-semibold mb-4">Metadata</h2>
-            <div className="space-y-4">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Created</p>
-                <p className="text-sm font-medium mt-1">{format(new Date(caseData.created_at), 'MMM dd, yyyy HH:mm')}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Last Updated</p>
-                <p className="text-sm font-medium mt-1">{format(new Date(caseData.updated_at), 'MMM dd, yyyy HH:mm')}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Created By</p>
-                <p className="text-sm font-medium font-mono mt-1 text-primary">{caseData.created_by}</p>
-              </div>
-              {caseData.assigned_to && (
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase font-semibold tracking-wider">Assigned Analyst</p>
-                  <p className="text-sm font-medium font-mono mt-1 text-emerald-500">{caseData.assigned_to}</p>
+            {/* Evidence Detail / Analysis Action Area */}
+            {selectedEvidenceItem ? (
+              <div className="bg-surface border border-white/5 rounded-xl p-md">
+                <div className="flex justify-between items-start mb-6">
+                  <div>
+                    <h3 className="font-headline-md text-headline-md text-on-surface">{selectedEvidenceItem.original_filename}</h3>
+                    <p className="font-technical-sm text-technical-sm text-on-surface-variant mt-1">
+                      {formatBytes(selectedEvidenceItem.file_size)} • {selectedEvidenceItem.mime_type} • {format(new Date(selectedEvidenceItem.uploaded_at), 'MMM dd, yyyy HH:mm')}
+                    </p>
+                  </div>
                 </div>
-              )}
-            </div>
+
+                <div className="flex gap-4 mb-8">
+                  <div 
+                    className={`w-48 h-48 bg-surface-container-lowest rounded-lg border border-white/5 overflow-hidden flex items-center justify-center relative ${selectedEvidenceItem.mime_type.startsWith("image/") ? 'cursor-pointer group' : ''}`}
+                    onClick={() => { if (selectedEvidenceItem.mime_type.startsWith("image/")) setIsPreviewOpen(true); }}
+                  >
+                     {selectedEvidenceItem.mime_type.startsWith("image/") ? (
+                        <>
+                          <EvidencePreviewImage evidenceId={selectedEvidenceItem.id} />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                             <span className="material-symbols-outlined text-white text-3xl">zoom_in</span>
+                          </div>
+                        </>
+                     ) : (
+                        <span className="material-symbols-outlined text-6xl text-on-surface-variant">description</span>
+                     )}
+                  </div>
+                  
+                  <div className="flex-1 flex flex-col gap-3 justify-center">
+                    <h4 className="font-technical-sm text-technical-sm text-outline uppercase tracking-wider mb-2">Available Forensics</h4>
+                    
+                    {/* EXIF Action */}
+                    <button 
+                      onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "EXIF")}
+                      disabled={triggerExifMutation.isPending}
+                      className="flex items-center gap-3 p-3 rounded-lg border border-white/5 bg-surface-container hover:bg-white/5 hover:border-primary/50 transition-all text-left group disabled:opacity-50"
+                    >
+                      <div className="w-10 h-10 rounded bg-primary-container/20 text-primary flex items-center justify-center border border-primary/20 shrink-0">
+                        {triggerExifMutation.isPending ? <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> : <span className="material-symbols-outlined text-[20px]">image_search</span>}
+                      </div>
+                      <div>
+                        <p className="font-technical-sm text-technical-sm text-on-surface group-hover:text-primary transition-colors">EXIF / Metadata Extraction</p>
+                        <p className="font-label-xs text-label-xs text-on-surface-variant">Extract embedded metadata from file.</p>
+                      </div>
+                    </button>
+
+                    {/* ELA Action */}
+                    <button 
+                      onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "ELA")}
+                      disabled={triggerElaMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
+                      className="flex items-center gap-3 p-3 rounded-lg border border-white/5 bg-surface-container hover:bg-white/5 hover:border-secondary/50 transition-all text-left group disabled:opacity-50 relative"
+                      title={!selectedEvidenceItem.mime_type.startsWith("image/") ? "ELA is only supported for image formats" : ""}
+                    >
+                      <div className="w-10 h-10 rounded bg-secondary-container/20 text-secondary flex items-center justify-center border border-secondary/20 shrink-0">
+                        {triggerElaMutation.isPending ? <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> : <span className="material-symbols-outlined text-[20px]">filter_center_focus</span>}
+                      </div>
+                      <div>
+                        <p className="font-technical-sm text-technical-sm text-on-surface group-hover:text-secondary transition-colors">Error Level Analysis (ELA)</p>
+                        <p className="font-label-xs text-label-xs text-on-surface-variant">Detect digital manipulation via compression artifacts.</p>
+                      </div>
+                    </button>
+
+                    {/* AI Origin Analysis Action */}
+                    <button 
+                      onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "AI_DETECTION")}
+                      disabled={triggerAiDetectionMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
+                      className="flex items-center gap-3 p-3 rounded-lg border border-white/5 bg-surface-container hover:bg-white/5 hover:border-tertiary/50 transition-all text-left group disabled:opacity-50 relative"
+                      title={!selectedEvidenceItem.mime_type.startsWith("image/") ? "AI detection is only supported for image formats" : ""}
+                    >
+                      <div className="w-10 h-10 rounded bg-tertiary-container/20 text-tertiary flex items-center justify-center border border-tertiary/20 shrink-0">
+                        {triggerAiDetectionMutation.isPending ? <span className="material-symbols-outlined animate-spin text-[20px]">progress_activity</span> : <span className="material-symbols-outlined text-[20px]">psychology</span>}
+                      </div>
+                      <div>
+                        <p className="font-technical-sm text-technical-sm text-on-surface group-hover:text-tertiary transition-colors">AI Origin Analysis</p>
+                        <p className="font-label-xs text-label-xs text-on-surface-variant">Check for C2PA signatures and generative AI metadata.</p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-64 text-center border-t border-white/5 mt-8 pt-8">
+                 <span className="material-symbols-outlined text-4xl text-on-surface-variant/30 mb-4">image_not_supported</span>
+                 <p className="font-technical-sm text-technical-sm text-on-surface-variant">Select an evidence file from the repository to view details and run analysis.</p>
+              </div>
+            )}
           </div>
-        </div>
-      </div>
+        </section>
+
+        {/* Right Sidebar: Analysis History */}
+        {selectedEvidenceItem && (
+          <aside className="w-[320px] shrink-0 bg-surface border-l border-white/5 flex flex-col z-30">
+            <div className="p-md border-b border-white/5">
+              <h3 className="font-technical-sm text-technical-sm text-on-surface-variant uppercase tracking-wider">Analysis History</h3>
+            </div>
+            <div className="flex-1 overflow-y-auto p-md">
+              <AnalysisHistory
+                caseId={id!}
+                evidenceId={selectedEvidenceItem.id}
+                onViewAnalysis={(analysisId, type) => {
+                  setSelectedAnalysisId(analysisId);
+                  setSelectedAnalysisType(type);
+                  setIsAnalysisModalOpen(true);
+                }}
+              />
+            </div>
+          </aside>
+        )}
+
+      </main>
+
+      {/* Analysis Modal */}
+      {isPreviewOpen && (
+        <EvidencePreviewModal
+          isOpen={isPreviewOpen}
+          onClose={() => setIsPreviewOpen(false)}
+          evidenceItems={evidence || []}
+          initialEvidenceId={selectedEvidenceItem?.id || ''}
+        />
+      )}
+
+      {isAnalysisModalOpen && selectedEvidenceItem && (
+        <EvidenceAnalysisModal
+          isOpen={isAnalysisModalOpen}
+          onClose={() => setIsAnalysisModalOpen(false)}
+          evidenceId={selectedEvidenceItem.id}
+          caseId={id!}
+          initialAnalysisId={selectedAnalysisId}
+          analysisType={selectedAnalysisType}
+        />
+      )}
     </div>
   );
 }

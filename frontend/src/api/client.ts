@@ -15,7 +15,7 @@ const refreshClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   const tokens = getTokens();
   if (tokens) {
-    config.headers.Authorization = `Bearer ${tokens.accessToken}`;
+    config.headers.set("Authorization", `Bearer ${tokens.accessToken}`);
   }
   return config;
 });

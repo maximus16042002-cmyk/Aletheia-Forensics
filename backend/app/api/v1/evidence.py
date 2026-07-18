@@ -1,4 +1,5 @@
 import hashlib
+import mimetypes
 import os
 from typing import Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
@@ -40,6 +41,25 @@ def verify_evidence_access(db: Session, evidence_id: str, user: User) -> Evidenc
     return evidence
 
 
+import re
+
+def secure_filename(filename: str) -> str:
+    """Sanitize a filename to prevent path traversal and ensure URL safety."""
+    # Keep only alphanumeric, dash, underscore, and dot
+    filename = re.sub(r'[^a-zA-Z0-9_.-]', '_', filename)
+    # Remove leading dots or slashes
+    filename = filename.lstrip('._-/')
+    return filename or "unnamed_file"
+
+
+def resolve_mime_type(filename: str, supplied_mime_type: str | None) -> str:
+    """Prefer the browser MIME type, but recover known evidence-image types when it is generic."""
+    if supplied_mime_type and supplied_mime_type != "application/octet-stream":
+        return supplied_mime_type
+
+    guessed_type, _ = mimetypes.guess_type(filename)
+    return guessed_type or supplied_mime_type or "application/octet-stream"
+
 @router.post("/cases/{id}/evidence", response_model=EvidenceResponse, status_code=status.HTTP_201_CREATED)
 async def upload_evidence(
     id: str,
@@ -66,17 +86,18 @@ async def upload_evidence(
         raise HTTPException(status_code=400, detail="File size exceeds the 100MB limit")
         
     file_hash = hashlib.sha256(file_bytes).hexdigest()
-    
     # 4. Upload to storage
-    storage_path = f"{case.case_number}/{file_hash}_{file.filename}"
-    await storage_service.upload_file(storage_path, file_bytes, file.content_type)
+    safe_filename = secure_filename(file.filename)
+    storage_path = f"{case.case_number}/{file_hash}_{safe_filename}"
+    mime_type = resolve_mime_type(file.filename, file.content_type)
+    await storage_service.upload_file(storage_path, file_bytes, mime_type)
     
     # 5. Create database record
     db_obj = EvidenceFile(
         case_id=case.id,
         filename=file.filename,
         original_filename=file.filename,
-        mime_type=file.content_type,
+        mime_type=mime_type,
         file_size=file_size,
         file_hash=file_hash,
         storage_path=storage_path,
@@ -115,12 +136,43 @@ def get_evidence(
     return evidence
 
 
+from pydantic import BaseModel
+
+class SignedUrlResponse(BaseModel):
+    url: str
+
+@router.get("/evidence/{evidence_id}/url", response_model=SignedUrlResponse)
+async def get_evidence_url(
+    evidence_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    evidence = verify_evidence_access(db, evidence_id, current_user)
+    url = await storage_service.get_signed_url(evidence.storage_path)
+    return {"url": url}
+
+@router.get("/evidence/{evidence_id}/analysis/{analysis_id}/url", response_model=SignedUrlResponse)
+async def get_analysis_url(
+    evidence_id: str,
+    analysis_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    evidence = verify_evidence_access(db, evidence_id, current_user)
+    analysis = db.query(AnalysisResult).filter(AnalysisResult.id == analysis_id, AnalysisResult.evidence_id == evidence.id).first()
+    
+    if not analysis or not analysis.output_file_path:
+        raise HTTPException(status_code=404, detail="Analysis image not found")
+        
+    url = await storage_service.get_signed_url(analysis.output_file_path)
+    return {"url": url}
+
 @router.delete("/evidence/{id}")
 async def delete_evidence(
     id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> Any:
+):
     evidence = verify_evidence_access(db, id, current_user)
     
     # Remove from storage
@@ -131,3 +183,81 @@ async def delete_evidence(
     db.commit()
     
     return {"success": True}
+
+from fastapi import BackgroundTasks
+from app.models.analysis import AnalysisResult
+from app.schemas.analysis import AnalysisResultResponse
+from app.services.analysis import analysis_service
+
+@router.post("/evidence/{evidence_id}/analysis/ela", response_model=AnalysisResultResponse)
+def trigger_ela_analysis(
+    evidence_id: str,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    evidence = verify_evidence_access(db, evidence_id, current_user)
+    
+    from app.services.ela import ela_service
+    if evidence.mime_type not in ela_service.SUPPORTED_MIME_TYPES:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Unsupported file format for ELA: {evidence.mime_type}"
+        )
+
+    analysis = AnalysisResult(
+        evidence_id=str(evidence.id),
+        analysis_type="ELA",
+        status="PENDING"
+    )
+    db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+
+    background_tasks.add_task(analysis_service.process_analysis, analysis.id)
+
+    return analysis
+
+@router.post("/evidence/{evidence_id}/analysis/ai-detection", response_model=AnalysisResultResponse)
+def trigger_ai_detection(
+    evidence_id: str,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    evidence = verify_evidence_access(db, evidence_id, current_user)
+    
+    from app.services.ai_detection import ai_detection_service
+    if evidence.mime_type not in ai_detection_service.SUPPORTED_MIME_TYPES:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Unsupported file format for AI detection: {evidence.mime_type}"
+        )
+
+    analysis = AnalysisResult(
+        evidence_id=str(evidence.id),
+        analysis_type="AI_DETECTION",
+        status="PENDING"
+    )
+    db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+
+    background_tasks.add_task(analysis_service.process_analysis, analysis.id)
+
+    return analysis
+
+@router.get("/evidence/analysis/{analysis_id}", response_model=AnalysisResultResponse)
+def get_analysis_result(
+    analysis_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    analysis = db.query(AnalysisResult).filter(AnalysisResult.id == analysis_id).first()
+    
+    if not analysis:
+        raise HTTPException(status_code=404, detail="Analysis result not found")
+        
+    verify_evidence_access(db, analysis.evidence_id, current_user)
+
+    return analysis

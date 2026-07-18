@@ -1,15 +1,17 @@
-.env
-.venv/
+# Python
 __pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-*.db
+*.pyc
+.venv/
 
+# Node
 node_modules/
 dist/
-*.local
 
-.agents/
-.codex/
+# Environment files
+.env
+backend/.env
+frontend/.env
+
+# IDE
+.vscode/
+.idea/

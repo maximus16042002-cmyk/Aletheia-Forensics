@@ -16,6 +16,7 @@ type AuthState = {
   user: StoredUser | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   hydrate: () => void;
 };
@@ -29,6 +30,20 @@ export const useAuthStore = create<AuthState>((set) => ({
       refresh_token: string;
       user: StoredUser;
     }>("/auth/login", { email, password });
+
+    setTokens({
+      accessToken: response.data.access_token,
+      refreshToken: response.data.refresh_token,
+    });
+    setStoredUser(response.data.user);
+    set({ user: response.data.user, isAuthenticated: true });
+  },
+  register: async (email, password) => {
+    const response = await apiClient.post<{
+      access_token: string;
+      refresh_token: string;
+      user: StoredUser;
+    }>("/auth/register", { email, password });
 
     setTokens({
       accessToken: response.data.access_token,

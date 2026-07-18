@@ -1,0 +1,94 @@
+
+        @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap');
+        
+        body {
+            background-color: #131315;
+            color: #e5e1e4;
+            font-family: 'Geist', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Glassmorphic Minimalist Forms */
+        .glass-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e5e1e4;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        .glass-input:focus {
+            outline: none;
+            border-bottom-color: #a6c8ff;
+            box-shadow: 0 1px 0 0 #a6c8ff;
+        }
+
+        .glass-input::placeholder {
+            color: #c0c7d5;
+            opacity: 0.5;
+        }
+
+        /* Custom Checkbox */
+        .glass-checkbox {
+            appearance: none;
+            background-color: transparent;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.15em;
+            height: 1.15em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0.125rem;
+            display: grid;
+            place-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .glass-checkbox::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em #131315;
+            background-color: #131315;
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+
+        .glass-checkbox:checked {
+            background-color: #a6c8ff;
+            border-color: #a6c8ff;
+        }
+        
+        .glass-checkbox:checked::before {
+            transform: scale(1);
+        }
+
+        /* Subtle glow for primary button */
+        .btn-glow {
+            position: relative;
+        }
+        
+        .btn-glow::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: #3192fc;
+            filter: blur(15px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+            border-radius: inherit;
+        }
+        
+        .btn-glow:hover::after, .btn-glow:focus::after {
+            opacity: 0.4;
+        }
+    
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    
