@@ -34,7 +34,8 @@ def trigger_analysis(
     if not evidence:
         raise HTTPException(status_code=404, detail="Evidence not found")
         
-    if analysis_type != "EXIF":
+    SUPPORTED_TYPES = {"EXIF", "ELA", "AI_DETECTION"}
+    if analysis_type not in SUPPORTED_TYPES:
         raise HTTPException(status_code=400, detail="Unsupported analysis type")
 
     if evidence.mime_type not in analysis_service.SUPPORTED_MIME_TYPES:

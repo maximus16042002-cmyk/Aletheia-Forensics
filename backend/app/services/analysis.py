@@ -11,7 +11,7 @@ from app.db.session import SessionLocal
 from app.services.supabase_storage import storage_service
 
 
-class EXIFExtractor:
+class AnalysisService:
     SUPPORTED_MIME_TYPES = [
         "image/jpeg", "image/jpg", "image/png", "image/webp", "image/bmp", "image/tiff",
         "application/pdf", 
@@ -192,4 +192,4 @@ class EXIFExtractor:
         finally:
             db.close()
 
-analysis_service = EXIFExtractor()
+analysis_service = AnalysisService()
