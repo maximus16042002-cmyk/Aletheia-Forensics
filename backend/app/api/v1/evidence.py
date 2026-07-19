@@ -13,12 +13,13 @@ from app.models.evidence import EvidenceFile
 from app.models.user import User
 from app.schemas.evidence import EvidenceListResponse, EvidenceResponse
 from app.services.supabase_storage import storage_service
+from app.services.chain_of_custody import chain_of_custody_service
 
 router = APIRouter()
 
 MAX_FILE_SIZE = 100 * 1024 * 1024  # 100 MB
 ALLOWED_EXTENSIONS = {
-    "jpg", "jpeg", "png", "pdf", "tiff", "bmp", "webp", 
+    "jpg", "jpeg", "png", "pdf", "tiff", "bmp", "webp", "avif", "heic", "heif", "gif",
     "docx", "xlsx", "pptx", "txt", "csv"
 }
 
@@ -54,9 +55,22 @@ def secure_filename(filename: str) -> str:
 
 def resolve_mime_type(filename: str, supplied_mime_type: str | None) -> str:
     """Prefer the browser MIME type, but recover known evidence-image types when it is generic."""
+    # Explicit fallback map for types that Python's mimetypes module may not know
+    EXTENSION_MIME_MAP = {
+        "avif": "image/avif",
+        "heic": "image/heic",
+        "heif": "image/heif",
+        "webp": "image/webp",
+        "gif": "image/gif",
+    }
+    
     if supplied_mime_type and supplied_mime_type != "application/octet-stream":
         return supplied_mime_type
 
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext in EXTENSION_MIME_MAP:
+        return EXTENSION_MIME_MAP[ext]
+    
     guessed_type, _ = mimetypes.guess_type(filename)
     return guessed_type or supplied_mime_type or "application/octet-stream"
 
@@ -111,6 +125,16 @@ async def upload_evidence(
     db.commit()
     db.refresh(db_obj)
     
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=case.id,
+        evidence_id=db_obj.id,
+        user=current_user,
+        action="Evidence Uploaded",
+        notes=f"Uploaded {file.filename}",
+        current_hash=file_hash
+    )
+    
     return db_obj
 
 
@@ -149,6 +173,16 @@ async def get_evidence_url(
 ):
     evidence = verify_evidence_access(db, evidence_id, current_user)
     url = await storage_service.get_signed_url(evidence.storage_path)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=evidence.case_id,
+        evidence_id=evidence.id,
+        user=current_user,
+        action="Evidence Downloaded",
+        notes="Generated signed URL for evidence download"
+    )
+    
     return {"url": url}
 
 @router.get("/evidence/{evidence_id}/analysis/{analysis_id}/url", response_model=SignedUrlResponse)
@@ -178,8 +212,24 @@ async def delete_evidence(
     # Remove from storage
     await storage_service.delete_file(evidence.storage_path)
     
+    case_id = evidence.case_id
+    filename = evidence.filename
+    
     # Remove from DB
     db.delete(evidence)
+    
+    # Set evidence_id to None in CoC records to preserve audit trail
+    from app.models.chain_of_custody import ChainOfCustodyRecord
+    db.query(ChainOfCustodyRecord).filter(ChainOfCustodyRecord.evidence_id == id).update({"evidence_id": None}, synchronize_session=False)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=case_id,
+        user=current_user,
+        action="Evidence Deleted",
+        notes=f"Deleted evidence {filename}"
+    )
+    
     db.commit()
     
     return {"success": True}
@@ -213,6 +263,15 @@ def trigger_ela_analysis(
     db.add(analysis)
     db.commit()
     db.refresh(analysis)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=evidence.case_id,
+        evidence_id=evidence.id,
+        user=current_user,
+        action="Analysis Triggered",
+        notes="Triggered ELA analysis"
+    )
 
     background_tasks.add_task(analysis_service.process_analysis, analysis.id)
 
@@ -242,6 +301,15 @@ def trigger_ai_detection(
     db.add(analysis)
     db.commit()
     db.refresh(analysis)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=evidence.case_id,
+        evidence_id=evidence.id,
+        user=current_user,
+        action="Analysis Triggered",
+        notes="Triggered AI Origin Analysis"
+    )
 
     background_tasks.add_task(analysis_service.process_analysis, analysis.id)
 

@@ -5,6 +5,14 @@ import * as z from "zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { casesApi } from "@/api/cases";
+import { motion } from "framer-motion";
+import { ArrowLeft, Loader2, AlertCircle, Save, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const caseSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters").max(255),
@@ -69,27 +77,33 @@ export function CaseFormPage() {
 
   if (isEditing && isFetching) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <span className="material-symbols-outlined text-4xl text-primary animate-spin">progress_activity</span>
+      <div className="flex items-center justify-center h-[calc(100vh-4rem)]">
+        <Loader2 className="w-12 h-12 text-primary animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="animate-fade-in max-w-3xl mx-auto">
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="max-w-3xl mx-auto py-12 px-6"
+    >
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-md mb-xl">
-        <button
+      <div className="flex items-center gap-6 mb-12">
+        <Button
+          variant="outline"
+          size="icon"
           onClick={() => navigate(-1)}
-          className="w-10 h-10 rounded-lg bg-surface-container border border-white/5 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-white/10 transition-colors"
+          className="w-12 h-12 rounded-xl bg-black/40 border-white/10 hover:bg-white/10 hover:text-white transition-colors text-white/60"
         >
-          <span className="material-symbols-outlined text-[20px]">arrow_back</span>
-        </button>
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
         <div>
-          <h1 className="font-display-lg text-display-lg text-on-surface tracking-tight">
+          <h1 className="text-3xl font-bold text-white tracking-tight">
             {isEditing ? "Edit Case" : "New Investigation"}
           </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant">
+          <p className="text-white/50 mt-1">
             {isEditing
               ? `Updating case ${existingCase?.case_number}`
               : "Start a new forensic investigation."}
@@ -98,96 +112,122 @@ export function CaseFormPage() {
       </div>
 
       {/* ── Form card ───────────────────────────────────────────────────── */}
-      <div className="bg-[#121214] border border-white/5 rounded-xl p-lg md:p-xl">
-        <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} className="space-y-6">
+      <Card className="bg-black/40 border-white/10 shadow-2xl overflow-hidden rounded-2xl">
+        <CardContent className="p-8">
+          <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} className="space-y-8">
 
-          {/* Case Title */}
-          <Field label="Case Title" error={form.formState.errors.title?.message}>
-            <input
-              {...form.register("title")}
-              className="form-input"
-              placeholder="e.g. Operation Manticore / Network Breach Q3"
-            />
-          </Field>
-
-          {/* Description */}
-          <Field label="Description" error={form.formState.errors.description?.message}>
-            <textarea
-              {...form.register("description")}
-              className="form-input min-h-[120px] resize-none"
-              placeholder="Provide background information on this investigation..."
-            />
-          </Field>
-
-          {/* Priority + Status */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Field label="Priority">
-              <select {...form.register("priority")} className="form-input">
-                {priorityOptions.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
-            </Field>
-            <Field label="Status">
-              <select {...form.register("status")} className="form-input">
-                {statusOptions.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
-            </Field>
-          </div>
-
-          {/* Assigned Analyst */}
-          <Field label="Assigned Analyst ID (Optional)">
-            <input
-              {...form.register("assigned_to")}
-              className="form-input font-mono"
-              placeholder="e.g. 00000000-0000-0000-0000-000000000002"
-            />
-          </Field>
-
-          {/* Submit error */}
-          {mutation.isError && (
-            <div className="flex items-center gap-2 p-3 bg-error/10 border border-error/20 rounded-lg">
-              <span className="material-symbols-outlined text-error text-[18px]">error</span>
-              <p className="font-technical-sm text-technical-sm text-error">
-                Failed to save. Please check your inputs and try again.
-              </p>
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-white/5">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              disabled={mutation.isPending}
-              className="px-md py-sm rounded-lg border border-white/10 font-technical-sm text-technical-sm text-on-surface hover:bg-white/5 transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="flex items-center gap-2 bg-primary text-on-primary px-md py-sm rounded-lg font-technical-sm text-technical-sm hover:bg-primary-fixed transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed glow-primary"
-            >
-              {mutation.isPending ? (
-                <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
-              ) : (
-                <span className="material-symbols-outlined text-[18px]">{isEditing ? "save" : "add"}</span>
+            {/* Case Title */}
+            <div className="space-y-2">
+              <Label className="text-white/70">Case Title</Label>
+              <Input
+                {...form.register("title")}
+                className="bg-black/60 border-white/10 text-white placeholder:text-white/30 h-12 focus-visible:ring-primary"
+                placeholder="e.g. Operation Manticore / Network Breach Q3"
+              />
+              {form.formState.errors.title && (
+                <p className="text-xs text-red-400 mt-1">{form.formState.errors.title.message}</p>
               )}
-              {isEditing ? "Save Changes" : "Create Case"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
+            </div>
 
-// ─── Field wrapper ─────────────────────────────────────────────────────────
-function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
-  return (
-    <div className="space-y-2">
-      <label className="font-technical-sm text-technical-sm text-on-surface-variant">{label}</label>
-      {children}
-      {error && <p className="font-label-xs text-label-xs text-error">{error}</p>}
-    </div>
+            {/* Description */}
+            <div className="space-y-2">
+              <Label className="text-white/70">Description</Label>
+              <Textarea
+                {...form.register("description")}
+                className="bg-black/60 border-white/10 text-white placeholder:text-white/30 min-h-[140px] resize-none focus-visible:ring-primary"
+                placeholder="Provide background information on this investigation..."
+              />
+              {form.formState.errors.description && (
+                <p className="text-xs text-red-400 mt-1">{form.formState.errors.description.message}</p>
+              )}
+            </div>
+
+            {/* Priority + Status */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <Label className="text-white/70">Priority</Label>
+                <Select onValueChange={(val: string) => form.setValue("priority", val as "Low" | "Medium" | "High" | "Critical")} defaultValue={form.getValues("priority")}>
+                  <SelectTrigger className="bg-black/60 border-white/10 text-white h-12 focus:ring-primary">
+                    <SelectValue placeholder="Select priority" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                    {priorityOptions.map((o) => (
+                      <SelectItem key={o} value={o} className="focus:bg-white/10 focus:text-white">{o}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.priority && (
+                   <p className="text-xs text-red-400 mt-1">{form.formState.errors.priority.message}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label className="text-white/70">Status</Label>
+                <Select onValueChange={(val: string) => form.setValue("status", val as "Open" | "In Progress" | "On Hold" | "Completed" | "Archived")} defaultValue={form.getValues("status")}>
+                  <SelectTrigger className="bg-black/60 border-white/10 text-white h-12 focus:ring-primary">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                    {statusOptions.map((o) => (
+                      <SelectItem key={o} value={o} className="focus:bg-white/10 focus:text-white">{o}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.status && (
+                   <p className="text-xs text-red-400 mt-1">{form.formState.errors.status.message}</p>
+                )}
+              </div>
+            </div>
+
+            {/* Assigned Analyst */}
+            <div className="space-y-2">
+              <Label className="text-white/70">Assigned Analyst ID (Optional)</Label>
+              <Input
+                {...form.register("assigned_to")}
+                className="bg-black/60 border-white/10 text-white placeholder:text-white/30 h-12 font-mono focus-visible:ring-primary"
+                placeholder="e.g. 00000000-0000-0000-0000-000000000002"
+              />
+              {form.formState.errors.assigned_to && (
+                 <p className="text-xs text-red-400 mt-1">{form.formState.errors.assigned_to.message}</p>
+              )}
+            </div>
+
+            {/* Submit error */}
+            {mutation.isError && (
+              <div className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                <AlertCircle className="w-5 h-5 text-red-400" />
+                <p className="text-sm font-medium text-red-400">
+                  Failed to save. Please check your inputs and try again.
+                </p>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex justify-end gap-4 pt-8 border-t border-white/10">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(-1)}
+                disabled={mutation.isPending}
+                className="h-11 px-6 bg-transparent border-white/10 text-white hover:bg-white/10 font-semibold"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={mutation.isPending}
+                className="h-11 px-6 gap-2 bg-primary text-black hover:bg-primary/90 font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)]"
+              >
+                {mutation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  isEditing ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />
+                )}
+                {isEditing ? "Save Changes" : "Create Case"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }

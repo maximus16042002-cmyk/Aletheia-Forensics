@@ -26,12 +26,21 @@ export interface ElaResultData {
     [key: string]: unknown;
 }
 
+export interface AiHeuristic {
+  name: string;
+  score: number;
+  weight: number;
+  contribution: number;
+  explanation: string;
+}
+
 export interface AiDetectionResultData {
-    verdict?: "Generated" | "Inconclusive";
-    confidence?: number;
-    evidence?: string[];
-    generator?: string | null;
-    [key: string]: unknown;
+  verdict: "Likely Authentic" | "Inconclusive" | "Possibly AI Generated" | "Likely AI Generated" | "Generated";
+  confidence: number;
+  evidence: string[];
+  generator: string | null;
+  heuristics?: AiHeuristic[];
+  [key: string]: unknown;
 }
 
 export interface AnalysisResult {

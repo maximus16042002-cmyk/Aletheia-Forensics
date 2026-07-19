@@ -10,6 +10,7 @@ from app.db.session import get_db
 from app.models.case import Case, CasePriority, CaseStatus
 from app.models.user import User
 from app.schemas.case import CaseCreate, CaseRead, CaseStats, CaseUpdate
+from app.services.chain_of_custody import chain_of_custody_service
 
 router = APIRouter()
 
@@ -60,6 +61,15 @@ def create_case(
     db.add(db_obj)
     db.commit()
     db.refresh(db_obj)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=db_obj.id,
+        user=current_user,
+        action="Case Created",
+        notes=f"Created case {db_obj.case_number}"
+    )
+    
     return db_obj
 
 
@@ -143,6 +153,15 @@ def update_case(
     db.add(case)
     db.commit()
     db.refresh(case)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=case.id,
+        user=current_user,
+        action="Case Updated",
+        notes="Case details modified"
+    )
+    
     return case
 
 
@@ -182,6 +201,9 @@ async def delete_case(
     # Delete evidence rows
     db.query(EvidenceFile).filter(EvidenceFile.case_id == id).delete(synchronize_session=False)
         
+    from app.models.chain_of_custody import ChainOfCustodyRecord
+    db.query(ChainOfCustodyRecord).filter(ChainOfCustodyRecord.case_id == id).delete(synchronize_session=False)
+        
     # Hard delete the case
     db.delete(case)
     
@@ -212,6 +234,15 @@ def archive_case(
     db.add(case)
     db.commit()
     db.refresh(case)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=case.id,
+        user=current_user,
+        action="Case Archived",
+        notes="Case moved to archive"
+    )
+    
     return case
 
 
@@ -229,6 +260,15 @@ def restore_case(
     db.add(case)
     db.commit()
     db.refresh(case)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=case.id,
+        user=current_user,
+        action="Case Restored",
+        notes="Case restored from archive"
+    )
+    
     return case
 
 
@@ -256,6 +296,15 @@ def duplicate_case(
     db.add(new_case)
     db.commit()
     db.refresh(new_case)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=new_case.id,
+        user=current_user,
+        action="Case Created",
+        notes=f"Case duplicated from {original_case.case_number}"
+    )
+    
     return new_case
 
 
@@ -309,5 +358,13 @@ def export_case(
             } for a in analyses
         ]
     }
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=case.id,
+        user=current_user,
+        action="Case Exported",
+        notes="Case data exported as JSON"
+    )
     
     return export_data

@@ -14,6 +14,7 @@ from app.services.supabase_storage import storage_service
 class AnalysisService:
     SUPPORTED_MIME_TYPES = [
         "image/jpeg", "image/jpg", "image/png", "image/webp", "image/bmp", "image/tiff",
+        "image/avif", "image/heic", "image/heif", "image/gif",
         "application/pdf", 
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document", # DOCX
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", # XLSX

@@ -7,6 +7,7 @@ from app.api.v1.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.services.reporting import report_generator
+from app.services.chain_of_custody import chain_of_custody_service
 
 router = APIRouter(tags=["reports"])
 
@@ -25,6 +26,15 @@ async def download_investigation_report(
         raise HTTPException(status_code=500, detail="Unable to generate the investigation report.") from exc
 
     safe_case_number = "".join(character if character.isalnum() or character in "-_" else "_" for character in case.case_number)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=case_id,
+        user=current_user,
+        action="Report Generated",
+        notes="Generated investigation PDF report"
+    )
+    
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

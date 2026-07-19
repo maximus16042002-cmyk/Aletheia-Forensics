@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { apiClient } from "@/api/client";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { motion } from "framer-motion";
+import { ArrowLeft, ShieldCheck, CheckCircle2, XCircle, Loader2, FileSignature } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 async function fetchAdminCheck() {
   const response = await apiClient.get<{ status: string }>("/auth/admin-check");
@@ -14,66 +19,88 @@ export function AdminPage() {
   });
 
   return (
-    <div className="flex flex-col h-full animate-fade-in">
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="flex flex-col h-full bg-black text-white p-8"
+    >
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="font-headline-md text-headline-md text-on-surface mb-1">System Administration</h1>
-          <p className="font-body-md text-body-md text-on-surface-variant">
+          <h1 className="text-3xl font-bold tracking-tight mb-2">System Administration</h1>
+          <p className="text-white/60">
             Platform control and authorization status.
           </p>
         </div>
         
-        <Link 
-          to="/dashboard"
-          className="px-4 py-2 bg-surface-container-high hover:bg-white/5 text-on-surface font-technical-sm text-technical-sm rounded-lg transition-colors border border-white/10 flex items-center gap-2"
-        >
-          <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-          Back to Dashboard
+        <Link to="/dashboard">
+          <Button variant="outline" className="gap-2 bg-black/40 border-white/10 hover:bg-white/10 text-white">
+            <ArrowLeft className="w-4 h-4" />
+            Back to Dashboard
+          </Button>
         </Link>
       </div>
 
       {/* Main Content */}
-      <div className="bg-surface-container border border-white/10 rounded-xl p-6 flex-1">
-        <div className="max-w-2xl">
-          <div className="flex items-center gap-4 mb-8 pb-4 border-b border-white/10">
-            <div className="w-12 h-12 rounded-lg bg-primary-container/20 text-primary border border-primary/30 flex items-center justify-center">
-              <span className="material-symbols-outlined text-[24px]">admin_panel_settings</span>
+      <Card className="bg-black/40 border-white/10 flex-1 shadow-2xl">
+        <CardContent className="p-8">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-6 mb-10 pb-6 border-b border-white/10">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shadow-[0_0_30px_rgba(var(--primary),0.2)]">
+                <ShieldCheck className="w-8 h-8" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-white">Authorization Check</h2>
+                <p className="text-sm font-semibold text-white/50 uppercase tracking-widest mt-2">Status Verification</p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-headline-sm text-headline-sm text-on-surface">Authorization Check</h2>
-              <p className="font-technical-sm text-technical-sm text-on-surface-variant uppercase tracking-wider mt-1">Status Verification</p>
-            </div>
-          </div>
 
-          <div className="bg-surface-container-low border border-white/5 rounded-lg p-6 flex flex-col gap-4">
-            <div className="flex justify-between items-center">
-              <span className="font-technical-sm text-technical-sm text-on-surface-variant">Server Response</span>
-              {isLoading ? (
-                <span className="flex items-center gap-2 font-technical-sm text-technical-sm text-on-surface-variant">
-                  <span className="material-symbols-outlined animate-spin text-[16px]">progress_activity</span>
-                  Checking...
-                </span>
-              ) : isError ? (
-                <span className="flex items-center gap-2 font-technical-sm text-technical-sm text-error bg-error/10 px-3 py-1 rounded-full border border-error/20">
-                  <span className="material-symbols-outlined text-[16px]">cancel</span>
-                  Denied
-                </span>
-              ) : (
-                <span className="flex items-center gap-2 font-technical-sm text-technical-sm text-[#10b981] bg-[#10b981]/10 px-3 py-1 rounded-full border border-[#10b981]/20">
-                  <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                  {data?.status ?? "Verified"}
-                </span>
-              )}
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6 flex flex-col gap-6 backdrop-blur-sm">
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium text-white/60">Server Response</span>
+                {isLoading ? (
+                  <Badge variant="outline" className="gap-2 bg-white/5 border-white/20 text-white/70 py-1.5">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Checking...
+                  </Badge>
+                ) : isError ? (
+                  <Badge variant="outline" className="gap-2 bg-red-500/10 border-red-500/20 text-red-400 py-1.5">
+                    <XCircle className="w-4 h-4" />
+                    Denied
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="gap-2 bg-emerald-500/10 border-emerald-500/20 text-emerald-400 py-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    {data?.status ?? "Verified"}
+                  </Badge>
+                )}
+              </div>
+              
+              <div className="flex justify-between items-center border-t border-white/10 pt-6">
+                <span className="text-sm font-medium text-white/60">Access Level</span>
+                <span className="text-sm font-bold text-white bg-white/10 px-3 py-1 rounded-md">Level 4 (Admin)</span>
+              </div>
             </div>
-            
-            <div className="flex justify-between items-center border-t border-white/5 pt-4">
-              <span className="font-technical-sm text-technical-sm text-on-surface-variant">Access Level</span>
-              <span className="font-technical-sm text-technical-sm text-on-surface">Level 4 (Admin)</span>
+
+            <div className="mt-12">
+              <h2 className="text-xl font-bold text-white mb-6">System Tools</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Link to="/admin/audit-logs" className="block">
+                  <div className="bg-black/60 border border-white/10 hover:border-primary/50 hover:bg-white/5 rounded-xl p-6 transition-all duration-300 group flex flex-col gap-3 h-full">
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2 group-hover:scale-110 transition-transform shadow-inner">
+                      <FileSignature className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-white group-hover:text-primary transition-colors">System Audit Logs</h3>
+                      <p className="text-sm text-white/50 mt-2 leading-relaxed">View global immutable audit trail of all platform actions.</p>
+                    </div>
+                  </div>
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </CardContent>
+      </Card>
+    </motion.div>
   );
 }

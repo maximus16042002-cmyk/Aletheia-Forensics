@@ -2,7 +2,6 @@ import { createBrowserRouter } from "react-router-dom";
 
 import { AdminPage } from "@/pages/AdminPage";
 import { DashboardPage } from "@/pages/DashboardPage";
-import { HealthPage } from "@/pages/HealthPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { LandingPage } from "@/pages/LandingPage";
@@ -11,6 +10,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { CasesListPage } from "@/pages/CasesListPage";
 import { CaseFormPage } from "@/pages/CaseFormPage";
 import { CaseDetailsPage } from "@/pages/CaseDetailsPage";
+import { AuditLogsPage } from "@/pages/AuditLogsPage";
 
 export const router = createBrowserRouter([
   {
@@ -37,10 +37,6 @@ export const router = createBrowserRouter([
         element: <DashboardPage />,
       },
       {
-        path: "/health",
-        element: <HealthPage />,
-      },
-      {
         path: "/cases",
         element: <CasesListPage />,
       },
@@ -57,6 +53,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute roles={["Admin"]}>
             <AdminPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "/admin/audit-logs",
+        element: (
+          <ProtectedRoute roles={["Admin"]}>
+            <AuditLogsPage />
           </ProtectedRoute>
         ),
       },

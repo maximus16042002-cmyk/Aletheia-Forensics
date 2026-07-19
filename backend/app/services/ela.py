@@ -4,7 +4,7 @@ from PIL import Image, ImageChops, ImageEnhance, ImageStat
 from app.core.config import settings
 
 class ELAService:
-    SUPPORTED_MIME_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/bmp", "image/tiff"]
+    SUPPORTED_MIME_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/bmp", "image/tiff", "image/avif", "image/heic", "image/heif", "image/gif"]
 
     def generate_ela(self, image_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
         # 1. Load image in memory

@@ -14,7 +14,8 @@ class SupabaseStorageService:
 
     @staticmethod
     def _object_path(file_path: str) -> str:
-        return quote(file_path.lstrip("/"), safe="/")
+        # httpx automatically encodes URLs, avoid double-encoding
+        return file_path.lstrip("/")
 
     async def upload_file(self, file_path: str, file_bytes: bytes, mime_type: str) -> str:
         print(f"[DEBUG STORAGE UPLOAD] Starting upload for: {file_path}")

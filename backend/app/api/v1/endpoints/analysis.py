@@ -10,6 +10,7 @@ from app.models.evidence import EvidenceFile
 from app.models.analysis import AnalysisResult
 from app.schemas.analysis import AnalysisResultResponse
 from app.services.analysis import analysis_service
+from app.services.chain_of_custody import chain_of_custody_service
 
 router = APIRouter()
 
@@ -53,6 +54,15 @@ def trigger_analysis(
     db.add(analysis)
     db.commit()
     db.refresh(analysis)
+    
+    chain_of_custody_service.record_event(
+        db=db,
+        case_id=str(case_id),
+        evidence_id=str(evidence_id),
+        user=current_user,
+        action="Analysis Triggered",
+        notes=f"Triggered {analysis_type} analysis"
+    )
 
     # Enqueue background task
     background_tasks.add_task(analysis_service.process_analysis, analysis.id)

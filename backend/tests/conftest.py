@@ -30,7 +30,9 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 import app.services.analysis as analysis_module
+import app.middleware.audit as audit_module
 analysis_module.SessionLocal = TestingSessionLocal
+audit_module.SessionLocal = TestingSessionLocal
 
 
 def override_get_db() -> Generator[Session, None, None]:
