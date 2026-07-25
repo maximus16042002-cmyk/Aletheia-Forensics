@@ -11,6 +11,25 @@ from app.api.v1.evidence import verify_case_access
 
 router = APIRouter(tags=["chain_of_custody"])
 
+@router.get("", response_model=list[ChainOfCustodyRecordResponse])
+def get_recent_chain_of_custody(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    limit: int = 50
+):
+    from app.models.case import Case
+    from app.core.security import Role
+    
+    query = db.query(ChainOfCustodyRecord)
+    
+    if current_user.role != Role.admin:
+        # User can only see events for cases they are assigned to
+        accessible_cases = db.query(Case.id).filter(Case.assigned_to == current_user.id).subquery()
+        query = query.filter(ChainOfCustodyRecord.case_id.in_(accessible_cases))
+        
+    records = query.order_by(desc(ChainOfCustodyRecord.timestamp)).limit(limit).all()
+    return records
+
 @router.get("/case/{case_id}", response_model=list[ChainOfCustodyRecordResponse])
 def get_case_chain_of_custody(
     case_id: str,

@@ -95,15 +95,15 @@ export function CaseFormPage() {
           variant="outline"
           size="icon"
           onClick={() => navigate(-1)}
-          className="w-12 h-12 rounded-xl bg-black/40 border-white/10 hover:bg-white/10 hover:text-white transition-colors text-white/60"
+          className="w-12 h-12 rounded-xl bg-black/40 border-white/10 hover:bg-white/10 hover:text-on-surface transition-colors text-on-surface-variant hover-lift"
         >
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">
+          <h1 className="font-display-lg text-[32px] font-bold text-on-surface tracking-tight">
             {isEditing ? "Edit Case" : "New Investigation"}
           </h1>
-          <p className="text-white/50 mt-1">
+          <p className="font-body-md text-[14px] text-on-surface-variant mt-1">
             {isEditing
               ? `Updating case ${existingCase?.case_number}`
               : "Start a new forensic investigation."}
@@ -112,82 +112,82 @@ export function CaseFormPage() {
       </div>
 
       {/* ── Form card ───────────────────────────────────────────────────── */}
-      <Card className="bg-black/40 border-white/10 shadow-2xl overflow-hidden rounded-2xl">
+      <Card className="glass-panel shadow-2xl overflow-hidden rounded-2xl border-white/5">
         <CardContent className="p-8">
           <form onSubmit={form.handleSubmit((d) => mutation.mutate(d))} className="space-y-8">
 
             {/* Case Title */}
             <div className="space-y-2">
-              <Label className="text-white/70">Case Title</Label>
+              <Label className="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-wider">Case Title</Label>
               <Input
                 {...form.register("title")}
-                className="bg-black/60 border-white/10 text-white placeholder:text-white/30 h-12 focus-visible:ring-primary"
+                className="bg-surface-container border-white/5 text-on-surface text-[14px] placeholder:text-on-surface-variant/50 h-12 focus-visible:ring-primary focus-visible:border-primary/50"
                 placeholder="e.g. Operation Manticore / Network Breach Q3"
               />
               {form.formState.errors.title && (
-                <p className="text-xs text-red-400 mt-1">{form.formState.errors.title.message}</p>
+                <p className="text-xs text-error mt-1">{form.formState.errors.title.message}</p>
               )}
             </div>
 
             {/* Description */}
             <div className="space-y-2">
-              <Label className="text-white/70">Description</Label>
+              <Label className="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-wider">Description</Label>
               <Textarea
                 {...form.register("description")}
-                className="bg-black/60 border-white/10 text-white placeholder:text-white/30 min-h-[140px] resize-none focus-visible:ring-primary"
+                className="bg-surface-container border-white/5 text-on-surface text-[14px] placeholder:text-on-surface-variant/50 min-h-[140px] resize-none focus-visible:ring-primary focus-visible:border-primary/50"
                 placeholder="Provide background information on this investigation..."
               />
               {form.formState.errors.description && (
-                <p className="text-xs text-red-400 mt-1">{form.formState.errors.description.message}</p>
+                <p className="text-xs text-error mt-1">{form.formState.errors.description.message}</p>
               )}
             </div>
 
             {/* Priority + Status */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label className="text-white/70">Priority</Label>
+                <Label className="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-wider">Priority</Label>
                 <Select onValueChange={(val: string) => form.setValue("priority", val as "Low" | "Medium" | "High" | "Critical")} defaultValue={form.getValues("priority")}>
-                  <SelectTrigger className="bg-black/60 border-white/10 text-white h-12 focus:ring-primary">
+                  <SelectTrigger className="bg-surface-container border-white/5 text-on-surface h-12 focus:ring-primary focus:border-primary/50">
                     <SelectValue placeholder="Select priority" />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                  <SelectContent className="bg-surface-container-highest border-white/5 text-on-surface">
                     {priorityOptions.map((o) => (
-                      <SelectItem key={o} value={o} className="focus:bg-white/10 focus:text-white">{o}</SelectItem>
+                      <SelectItem key={o} value={o} className="focus:bg-white/10 focus:text-on-surface">{o}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 {form.formState.errors.priority && (
-                   <p className="text-xs text-red-400 mt-1">{form.formState.errors.priority.message}</p>
+                   <p className="text-xs text-error mt-1">{form.formState.errors.priority.message}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label className="text-white/70">Status</Label>
+                <Label className="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-wider">Status</Label>
                 <Select onValueChange={(val: string) => form.setValue("status", val as "Open" | "In Progress" | "On Hold" | "Completed" | "Archived")} defaultValue={form.getValues("status")}>
-                  <SelectTrigger className="bg-black/60 border-white/10 text-white h-12 focus:ring-primary">
+                  <SelectTrigger className="bg-surface-container border-white/5 text-on-surface h-12 focus:ring-primary focus:border-primary/50">
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
-                  <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                  <SelectContent className="bg-surface-container-highest border-white/5 text-on-surface">
                     {statusOptions.map((o) => (
-                      <SelectItem key={o} value={o} className="focus:bg-white/10 focus:text-white">{o}</SelectItem>
+                      <SelectItem key={o} value={o} className="focus:bg-white/10 focus:text-on-surface">{o}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 {form.formState.errors.status && (
-                   <p className="text-xs text-red-400 mt-1">{form.formState.errors.status.message}</p>
+                   <p className="text-xs text-error mt-1">{form.formState.errors.status.message}</p>
                 )}
               </div>
             </div>
 
             {/* Assigned Analyst */}
             <div className="space-y-2">
-              <Label className="text-white/70">Assigned Analyst ID (Optional)</Label>
+              <Label className="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-wider">Assigned Analyst ID (Optional)</Label>
               <Input
                 {...form.register("assigned_to")}
-                className="bg-black/60 border-white/10 text-white placeholder:text-white/30 h-12 font-mono focus-visible:ring-primary"
+                className="bg-surface-container border-white/5 text-on-surface placeholder:text-on-surface-variant/50 h-12 font-mono-data focus-visible:ring-primary focus-visible:border-primary/50"
                 placeholder="e.g. 00000000-0000-0000-0000-000000000002"
               />
               {form.formState.errors.assigned_to && (
-                 <p className="text-xs text-red-400 mt-1">{form.formState.errors.assigned_to.message}</p>
+                 <p className="text-xs text-error mt-1">{form.formState.errors.assigned_to.message}</p>
               )}
             </div>
 
@@ -202,20 +202,20 @@ export function CaseFormPage() {
             )}
 
             {/* Actions */}
-            <div className="flex justify-end gap-4 pt-8 border-t border-white/10">
+            <div className="flex justify-end gap-4 pt-8 border-t border-white/5">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => navigate(-1)}
                 disabled={mutation.isPending}
-                className="h-11 px-6 bg-transparent border-white/10 text-white hover:bg-white/10 font-semibold"
+                className="h-11 px-6 bg-transparent border-white/10 text-on-surface hover:bg-white/5 font-semibold hover-lift"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={mutation.isPending}
-                className="h-11 px-6 gap-2 bg-primary text-black hover:bg-primary/90 font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)]"
+                className="h-11 px-6 gap-2 bg-primary text-black hover:bg-primary/90 font-bold shadow-[0_0_20px_rgba(var(--primary),0.3)] hover-lift"
               >
                 {mutation.isPending ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

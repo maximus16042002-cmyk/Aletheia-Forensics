@@ -19,9 +19,15 @@ async def download_investigation_report(
     current_user: User = Depends(get_current_user),
 ) -> Response:
     case = verify_case_access(db, case_id, current_user)
-    report = await report_generator.collect_data(db, case)
+    try:
+        report = await report_generator.collect_data(db, case)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to collect data for report: {str(exc)}") from exc
+        
     try:
         pdf_bytes = report_generator.generate(report)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid data for report generation: {str(exc)}") from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Unable to generate the investigation report.") from exc
 

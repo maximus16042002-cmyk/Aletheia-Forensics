@@ -210,7 +210,10 @@ async def delete_evidence(
     evidence = verify_evidence_access(db, id, current_user)
     
     # Remove from storage
-    await storage_service.delete_file(evidence.storage_path)
+    try:
+        await storage_service.delete_file(evidence.storage_path)
+    except Exception as e:
+        print(f"[ERROR] Failed to delete evidence file from storage {evidence.storage_path}: {e}")
     
     case_id = evidence.case_id
     filename = evidence.filename
@@ -234,98 +237,4 @@ async def delete_evidence(
     
     return {"success": True}
 
-from fastapi import BackgroundTasks
-from app.models.analysis import AnalysisResult
-from app.schemas.analysis import AnalysisResultResponse
-from app.services.analysis import analysis_service
 
-@router.post("/evidence/{evidence_id}/analysis/ela", response_model=AnalysisResultResponse)
-def trigger_ela_analysis(
-    evidence_id: str,
-    background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    evidence = verify_evidence_access(db, evidence_id, current_user)
-    
-    from app.services.ela import ela_service
-    if evidence.mime_type not in ela_service.SUPPORTED_MIME_TYPES:
-        raise HTTPException(
-            status_code=400, 
-            detail=f"Unsupported file format for ELA: {evidence.mime_type}"
-        )
-
-    analysis = AnalysisResult(
-        evidence_id=str(evidence.id),
-        analysis_type="ELA",
-        status="PENDING"
-    )
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
-    
-    chain_of_custody_service.record_event(
-        db=db,
-        case_id=evidence.case_id,
-        evidence_id=evidence.id,
-        user=current_user,
-        action="Analysis Triggered",
-        notes="Triggered ELA analysis"
-    )
-
-    background_tasks.add_task(analysis_service.process_analysis, analysis.id)
-
-    return analysis
-
-@router.post("/evidence/{evidence_id}/analysis/ai-detection", response_model=AnalysisResultResponse)
-def trigger_ai_detection(
-    evidence_id: str,
-    background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    evidence = verify_evidence_access(db, evidence_id, current_user)
-    
-    from app.services.ai_detection import ai_detection_service
-    if evidence.mime_type not in ai_detection_service.SUPPORTED_MIME_TYPES:
-        raise HTTPException(
-            status_code=400, 
-            detail=f"Unsupported file format for AI detection: {evidence.mime_type}"
-        )
-
-    analysis = AnalysisResult(
-        evidence_id=str(evidence.id),
-        analysis_type="AI_DETECTION",
-        status="PENDING"
-    )
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
-    
-    chain_of_custody_service.record_event(
-        db=db,
-        case_id=evidence.case_id,
-        evidence_id=evidence.id,
-        user=current_user,
-        action="Analysis Triggered",
-        notes="Triggered AI Origin Analysis"
-    )
-
-    background_tasks.add_task(analysis_service.process_analysis, analysis.id)
-
-    return analysis
-
-@router.get("/evidence/analysis/{analysis_id}", response_model=AnalysisResultResponse)
-def get_analysis_result(
-    analysis_id: str,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    analysis = db.query(AnalysisResult).filter(AnalysisResult.id == analysis_id).first()
-    
-    if not analysis:
-        raise HTTPException(status_code=404, detail="Analysis result not found")
-        
-    verify_evidence_access(db, analysis.evidence_id, current_user)
-
-    return analysis

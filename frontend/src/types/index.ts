@@ -9,6 +9,15 @@ export interface User {
 export type CaseStatus = "Open" | "In Progress" | "On Hold" | "Completed" | "Archived";
 export type CasePriority = "Low" | "Medium" | "High" | "Critical";
 
+export interface ForensicSummary {
+  evidence_count: number;
+  has_metadata: boolean;
+  has_ela: boolean;
+  has_ai: boolean;
+  is_manipulated: boolean;
+  is_verified: boolean;
+}
+
 export interface Case {
   id: string;
   case_number: string;
@@ -20,6 +29,7 @@ export interface Case {
   assigned_to: string | null;
   created_at: string;
   updated_at: string;
+  forensic_summary?: ForensicSummary;
 }
 
 export interface CaseStats {

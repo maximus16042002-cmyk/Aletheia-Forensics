@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Aletheia - Truth Through Evidence</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "tertiary-fixed-dim": "#ffb875",
+                        "tertiary": "#ffb875",
+                        "surface-bright": "#39393b",
+                        "on-primary": "#00315f",
+                        "primary-container": "#3192fc",
+                        "on-tertiary-container": "#412200",
+                        "on-secondary": "#2f158a",
+                        "inverse-on-surface": "#313032",
+                        "surface-container-high": "#2a2a2c",
+                        "on-primary-fixed": "#001c3b",
+                        "surface-container-lowest": "#0e0e10",
+                        "on-secondary-fixed-variant": "#4733a1",
+                        "secondary": "#c9bfff",
+                        "secondary-container": "#4733a1",
+                        "on-tertiary-fixed": "#2d1600",
+                        "surface-container-low": "#1c1b1d",
+                        "inverse-surface": "#e5e1e4",
+                        "tertiary-container": "#d57a00",
+                        "surface-tint": "#a6c8ff",
+                        "on-background": "#e5e1e4",
+                        "surface": "#131315",
+                        "background": "#131315",
+                        "surface-variant": "#353437",
+                        "primary": "#a6c8ff",
+                        "on-error-container": "#ffdad6",
+                        "on-surface": "#e5e1e4",
+                        "on-primary-fixed-variant": "#004786",
+                        "tertiary-fixed": "#ffdcc0",
+                        "on-secondary-fixed": "#1a0063",
+                        "on-surface-variant": "#c0c7d5",
+                        "secondary-fixed-dim": "#c9bfff",
+                        "inverse-primary": "#005fb0",
+                        "error-container": "#93000a",
+                        "on-tertiary-fixed-variant": "#6b3b00",
+                        "on-error": "#690005",
+                        "surface-dim": "#131315",
+                        "on-secondary-container": "#b7aaff",
+                        "secondary-fixed": "#e5deff",
+                        "outline": "#8a919e",
+                        "on-primary-container": "#002a53",
+                        "surface-container-highest": "#353437",
+                        "primary-fixed": "#d5e3ff",
+                        "outline-variant": "#404753",
+                        "primary-fixed-dim": "#a6c8ff",
+                        "on-tertiary": "#4b2800",
+                        "surface-container": "#201f21",
+                        "error": "#ffb4ab"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    spacing: {
+                        "xs": "4px",
+                        "lg": "24px",
+                        "margin": "32px",
+                        "2xl": "64px",
+                        "sm": "8px",
+                        "xl": "40px",
+                        "gutter": "24px",
+                        "unit": "4px",
+                        "md": "16px"
+                    },
+                    fontFamily: {
+                        "headline-lg": ["Geist"],
+                        "display-lg": ["Geist"],
+                        "body-lg": ["Geist"],
+                        "body-md": ["Geist"],
+                        "headline-md": ["Geist"],
+                        "label-xs": ["Geist"],
+                        "technical-sm": ["Geist"]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: #131315; color: #e5e1e4; }
+        .glass-panel { background: rgba(18, 18, 20, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .bento-card { background: #1c1b1d; border: 1px solid rgba(255, 255, 255, 0.05); transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .bento-card:hover { transform: translateY(-4px); }
+    </style>
+</head>
+<body class="font-body-md antialiased overflow-x-hidden selection:bg-primary selection:text-on-primary">
+<!-- WebGL Background -->
+<div class="fixed inset-0 z-0 opacity-20 pointer-events-none">
+
+</div>
+<!-- Top Navigation (Shell suppressed as this is a landing page, using custom simplified nav) -->
+<nav class="fixed top-0 left-0 w-full z-50 glass-panel h-20 flex justify-between items-center px-lg border-b border-white/5">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary text-[28px]" data-icon="policy" data-weight="fill" style="font-variation-settings: 'FILL' 1;">policy</span>
+<span class="font-headline-md text-primary font-bold tracking-tight">Aletheia</span>
+</div>
+<div class="hidden md:flex gap-lg">
+<a class="font-technical-sm text-on-surface-variant hover:text-primary transition-colors" href="#features">Features</a>
+<a class="font-technical-sm text-on-surface-variant hover:text-primary transition-colors" href="#workflow">Workflow</a>
+<a class="font-technical-sm text-on-surface-variant hover:text-primary transition-colors" href="#pricing">Pricing</a>
+</div>
+<div class="flex gap-md">
+<button class="hidden md:block font-technical-sm text-on-surface-variant hover:text-white px-md py-sm">Log In</button>
+<button class="bg-primary text-on-primary font-technical-sm font-semibold px-md py-sm rounded-DEFAULT hover:bg-primary-fixed transition-colors">Get Started</button>
+</div>
+</nav>
+<!-- Main Content -->
+<main class="relative z-10 pt-32 pb-24">
+<!-- Hero Section -->
+<section class="max-w-7xl mx-auto px-margin text-center mb-2xl">
+<h1 class="font-display-lg text-[56px] font-bold text-white mb-md tracking-tight leading-tight max-w-4xl mx-auto">
+                Trust Every Digital Evidence
+            </h1>
+<p class="font-body-lg text-on-surface-variant max-w-2xl mx-auto mb-xl">
+                Verify the authenticity of digital evidence using explainable AI and forensic analysis trusted by investigators. Truth through evidence.
+            </p>
+<div class="flex flex-col sm:flex-row justify-center gap-md">
+<button class="bg-primary text-on-primary font-body-md font-semibold px-xl py-md rounded-DEFAULT shadow-[0_0_15px_rgba(166,200,255,0.2)] hover:bg-primary-fixed transition-all duration-200 flex items-center justify-center gap-sm">
+                    Start Investigation
+                    <span class="material-symbols-outlined text-[18px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+<button class="border border-white/10 bg-white/5 text-on-surface font-body-md font-semibold px-xl py-md rounded-DEFAULT hover:bg-white/10 transition-all duration-200 flex items-center justify-center gap-sm">
+                    View Demo
+                    <span class="material-symbols-outlined text-[18px]" data-icon="play_arrow">play_arrow</span>
+</button>
+</div>
+</section>
+<!-- Application Mockup -->
+<section class="max-w-7xl mx-auto px-margin mb-32">
+<div class="glass-panel rounded-xl p-xs shadow-2xl relative overflow-hidden group">
+<div class="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none"></div>
+<!-- Browser/App Chrome -->
+<div class="flex items-center gap-sm px-md py-sm border-b border-white/5 bg-surface-container-highest/50">
+<div class="w-3 h-3 rounded-full bg-white/20"></div>
+<div class="w-3 h-3 rounded-full bg-white/20"></div>
+<div class="w-3 h-3 rounded-full bg-white/20"></div>
+<div class="mx-auto text-xs text-on-surface-variant font-technical-sm bg-surface-container-lowest px-lg py-1 rounded-full border border-white/5 flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]" data-icon="lock" data-weight="fill" style="font-variation-settings: 'FILL' 1;">lock</span>
+                        aletheia-forensics.local / Case #892-Alpha
+                    </div>
+</div>
+<!-- App Content Grid -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-xs p-xs bg-surface-container-lowest h-[600px]">
+<!-- Sidebar: Evidence List -->
+<div class="col-span-1 border-r border-white/5 bg-surface-container-low p-md flex flex-col gap-sm">
+<div class="font-label-xs text-on-surface-variant mb-sm">EVIDENCE ITEMS (4)</div>
+<div class="glass-panel p-sm rounded-lg border-l-2 border-l-primary cursor-pointer">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[16px]" data-icon="image">image</span>
+<span class="font-technical-sm text-white truncate">IMG_8842_raw.cr2</span>
+</div>
+</div>
+<div class="p-sm rounded-lg hover:bg-white/5 cursor-pointer text-on-surface-variant transition-colors">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]" data-icon="description">description</span>
+<span class="font-technical-sm truncate">contract_scan.pdf</span>
+</div>
+</div>
+</div>
+<!-- Main Canvas: Analysis -->
+<div class="col-span-3 p-lg flex flex-col gap-lg relative">
+<div class="flex justify-between items-center border-b border-white/5 pb-md">
+<div>
+<h3 class="font-headline-md text-white">IMG_8842_raw.cr2</h3>
+<p class="font-technical-sm text-on-surface-variant">SHA-256: 8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4</p>
+</div>
+<div class="bg-primary/10 text-primary border border-primary/20 px-md py-sm rounded-full font-label-xs flex items-center gap-2">
+<span class="material-symbols-outlined text-[14px]" data-icon="verified_user">verified_user</span>
+                                LIKELY AUTHENTIC
+                            </div>
+</div>
+<div class="grid grid-cols-2 gap-lg h-full">
+<!-- Visual Analysis -->
+<div class="bento-card rounded-lg p-md flex flex-col relative group">
+<div class="font-label-xs text-on-surface-variant mb-md flex justify-between">
+<span>ERROR LEVEL ANALYSIS</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="layers">layers</span>
+</div>
+<div class="flex-1 rounded border border-white/10 bg-surface-container-lowest flex items-center justify-center overflow-hidden relative" data-alt="A highly detailed dark-mode interface element showing an Error Level Analysis (ELA) heatmap on a digital image. The heatmap reveals subtle compression artifacts with glowing vibrant purple and cyan highlights against a predominantly obsidian black background. The style is clinical, scientific, and forensic, lacking any messy details. Minimalist and sleek." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDPZnm1GVdgsFUp6XlzThVFiSMaYaNsWN74K23R7XZdasPMkpaO5XJZd5C4hJ3EQ6lbQ1hFGekLbKqtrp9hyybaTuq7Osm71_lyIrGK9_Hz9aam893EbY2kE6HD1BZ5COp5lPYR6uIAUD2rlGwIXcQ7M9mM7ryykVOLc3JdVSRYCCD-o9edXUriDCB_KDT4Spczr0Oz3HQ5X11UAOhbaXXiRRibFQ4i7qCUW0owgoXaq160voow25Xv2Q')">
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-sm">
+<span class="font-technical-sm text-white text-xs">No significant compression anomalies detected.</span>
+</div>
+</div>
+</div>
+<!-- Metadata & AI Score -->
+<div class="flex flex-col gap-lg">
+<div class="bento-card rounded-lg p-md flex-1">
+<div class="font-label-xs text-on-surface-variant mb-md">EXIF METADATA</div>
+<div class="font-technical-sm text-on-surface space-y-2">
+<div class="flex justify-between border-b border-white/5 pb-1"><span class="text-on-surface-variant">Make</span><span>Canon</span></div>
+<div class="flex justify-between border-b border-white/5 pb-1"><span class="text-on-surface-variant">Model</span><span>EOS R5</span></div>
+<div class="flex justify-between border-b border-white/5 pb-1"><span class="text-on-surface-variant">Date Time</span><span>2023:10:24 14:32:01</span></div>
+<div class="flex justify-between border-b border-white/5 pb-1"><span class="text-on-surface-variant">Software</span><span>-</span></div>
+</div>
+</div>
+<div class="bento-card rounded-lg p-md flex items-center justify-between">
+<div>
+<div class="font-label-xs text-on-surface-variant mb-1">AI CONFIDENCE SCORE</div>
+<div class="font-headline-lg text-primary">98.4%</div>
+</div>
+<div class="w-16 h-16 rounded-full border-4 border-surface-variant border-t-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[24px]" data-icon="psychology">psychology</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Bento Grid Features -->
+<section class="max-w-7xl mx-auto px-margin mb-32" id="features">
+<h2 class="font-headline-lg text-white mb-lg text-center">Core Capabilities</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+<div class="bento-card p-lg rounded-xl col-span-1 md:col-span-2 min-h-[250px] flex flex-col justify-between relative overflow-hidden">
+<div class="relative z-10">
+<span class="material-symbols-outlined text-primary text-[32px] mb-md" data-icon="policy">policy</span>
+<h3 class="font-headline-md text-white mb-sm">Explainable AI Forgery Detection</h3>
+<p class="font-body-md text-on-surface-variant max-w-md">Our proprietary models don't just give a score; they highlight exactly where manipulation occurred down to the pixel level.</p>
+</div>
+<div class="absolute right-0 bottom-0 opacity-10 pointer-events-none w-1/2 h-full" data-alt="A stylized, abstract visualization of artificial intelligence analyzing a digital mesh. Glowing blue nodes and connecting lines form a complex neural network over a dark, obsidian background. The aesthetic is clean, enterprise-grade technology, conveying precision and forensic depth." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBgHnej5AAnBeA5nHc6VcScjJie3XH8QTRt4yV_Rsf1KRopa7oTminf7_Uu2X99cJeMjR9pnU6maiwqbtSD2TF0nzV3xeIHNwHfDyYUbqqBTDT4khhqOtuRCFtw9sFYtdd6bbmlFSVIfqpczA7Ku_p2IYW2Y9XbkVubtB8bDlYYY5L6U3ZWCM-2U_r2saI_EEne3dn4n_lYUZym-Ku5iAQO9_2qp1bab6hf0XSt2MHxuJoSL4YFV7bqfQ')"></div>
+</div>
+<div class="bento-card p-lg rounded-xl col-span-1 min-h-[250px]">
+<span class="material-symbols-outlined text-tertiary text-[32px] mb-md" data-icon="layers">layers</span>
+<h3 class="font-headline-md text-white mb-sm">Error Level Analysis</h3>
+<p class="font-body-md text-on-surface-variant">Instantly visualize compression artifacts to identify composited images.</p>
+</div>
+<div class="bento-card p-lg rounded-xl col-span-1 min-h-[250px]">
+<span class="material-symbols-outlined text-secondary text-[32px] mb-md" data-icon="fingerprint">fingerprint</span>
+<h3 class="font-headline-md text-white mb-sm">Hash Verification</h3>
+<p class="font-body-md text-on-surface-variant">Automated SHA-256 and MD5 hash generation to ensure immutable chain of custody.</p>
+</div>
+<div class="bento-card p-lg rounded-xl col-span-1 md:col-span-2 min-h-[250px] flex flex-col justify-between">
+<div class="flex justify-between items-start">
+<div>
+<span class="material-symbols-outlined text-primary text-[32px] mb-md" data-icon="summarize">summarize</span>
+<h3 class="font-headline-md text-white mb-sm">Court-Ready Reporting</h3>
+<p class="font-body-md text-on-surface-variant max-w-md">Generate comprehensive PDF reports detailing methodology, findings, and metadata for legal proceedings.</p>
+</div>
+<button class="border border-white/10 hover:bg-white/5 p-2 rounded text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[20px]" data-icon="download">download</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="border-t border-white/5 bg-surface-container-lowest pt-2xl pb-lg px-margin text-center">
+<div class="flex items-center justify-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary text-[24px]" data-icon="policy" data-weight="fill" style="font-variation-settings: 'FILL' 1;">policy</span>
+<span class="font-headline-md text-white font-bold">Aletheia</span>
+</div>
+<p class="font-technical-sm text-on-surface-variant mb-lg">© 2024 Aletheia Forensics. Secure your digital footprint.</p>
+</footer>
+</body></html>

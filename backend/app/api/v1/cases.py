@@ -39,6 +39,49 @@ def get_base_query(db: Session, user: User):
         query = query.filter(Case.assigned_to == user.id)
     return query
 
+from app.models.evidence import EvidenceFile
+from app.models.analysis import AnalysisResult
+from app.schemas.case import ForensicSummary
+
+def attach_forensic_summary(db: Session, cases: list[Case]) -> None:
+    if not cases:
+        return
+    case_ids = [c.id for c in cases]
+    evidence_files = db.query(EvidenceFile).filter(EvidenceFile.case_id.in_(case_ids)).all()
+    evidence_ids = [e.id for e in evidence_files]
+    
+    analyses = []
+    if evidence_ids:
+        analyses = db.query(AnalysisResult).filter(AnalysisResult.evidence_id.in_(evidence_ids)).all()
+        
+    for case in cases:
+        case_evidence = [e for e in evidence_files if e.case_id == case.id]
+        case_evidence_ids = {e.id for e in case_evidence}
+        case_analyses = [a for a in analyses if a.evidence_id in case_evidence_ids]
+        
+        has_metadata = any(a.analysis_type == "EXIF" and a.status == "COMPLETED" for a in case_analyses)
+        has_ela = any(a.analysis_type == "ELA" and a.status == "COMPLETED" for a in case_analyses)
+        has_ai = any(a.analysis_type == "AI_DETECTION" and a.status == "COMPLETED" for a in case_analyses)
+        
+        is_manipulated = False
+        for a in case_analyses:
+            if a.status == "COMPLETED" and a.result_data:
+                if a.analysis_type == "AI_DETECTION" and a.result_data.get("verdict") == "Likely AI Generated":
+                    is_manipulated = True
+                elif a.analysis_type == "ELA" and a.result_data.get("ela_anomaly_score", 0) > 60:
+                    is_manipulated = True
+                    
+        is_verified = not is_manipulated and (has_metadata or has_ela or has_ai)
+        
+        case.forensic_summary = ForensicSummary(
+            evidence_count=len(case_evidence),
+            has_metadata=has_metadata,
+            has_ela=has_ela,
+            has_ai=has_ai,
+            is_manipulated=is_manipulated,
+            is_verified=is_verified
+        )
+
 
 @router.post("", response_model=CaseRead, status_code=status.HTTP_201_CREATED)
 def create_case(
@@ -70,6 +113,7 @@ def create_case(
         notes=f"Created case {db_obj.case_number}"
     )
     
+    attach_forensic_summary(db, [db_obj])
     return db_obj
 
 
@@ -100,6 +144,7 @@ def read_cases(
         
     query = query.order_by(Case.created_at.desc())
     cases = query.offset(skip).limit(limit).all()
+    attach_forensic_summary(db, cases)
     return cases
 
 
@@ -132,6 +177,7 @@ def read_case(
     case = get_base_query(db, current_user).filter(Case.id == id).first()
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
+    attach_forensic_summary(db, [case])
     return case
 
 
@@ -162,6 +208,7 @@ def update_case(
         notes="Case details modified"
     )
     
+    attach_forensic_summary(db, [case])
     return case
 
 
@@ -243,6 +290,7 @@ def archive_case(
         notes="Case moved to archive"
     )
     
+    attach_forensic_summary(db, [case])
     return case
 
 
@@ -269,6 +317,7 @@ def restore_case(
         notes="Case restored from archive"
     )
     
+    attach_forensic_summary(db, [case])
     return case
 
 
@@ -305,6 +354,7 @@ def duplicate_case(
         notes=f"Case duplicated from {original_case.case_number}"
     )
     
+    attach_forensic_summary(db, [new_case])
     return new_case
 
 

@@ -39,7 +39,14 @@ def trigger_analysis(
     if analysis_type not in SUPPORTED_TYPES:
         raise HTTPException(status_code=400, detail="Unsupported analysis type")
 
-    if evidence.mime_type not in analysis_service.SUPPORTED_MIME_TYPES:
+    if analysis_type == "ELA":
+        from app.services.ela import ela_service
+        if evidence.mime_type not in ela_service.SUPPORTED_MIME_TYPES:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Unsupported file format for ELA: {evidence.mime_type}"
+            )
+    elif evidence.mime_type not in analysis_service.SUPPORTED_MIME_TYPES:
         raise HTTPException(
             status_code=400, 
             detail=f"Unsupported file format for analysis: {evidence.mime_type}"

@@ -58,14 +58,14 @@ export function AuditLogsPage() {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="min-h-screen bg-black text-white flex flex-col"
+      className="min-h-screen bg-background text-on-surface flex flex-col font-body-md"
     >
-      <header className="h-16 shrink-0 w-full flex items-center px-6 bg-black/60 backdrop-blur-xl border-b border-white/10 sticky top-0 z-50">
+      <header className="h-16 shrink-0 w-full flex items-center px-6 bg-surface-container-lowest/60 backdrop-blur-xl border-b border-white/5 sticky top-0 z-50">
         <Button 
           variant="ghost"
           size="icon"
           onClick={() => navigate(-1)} 
-          className="text-white/60 hover:text-white hover:bg-white/10 mr-4"
+          className="text-on-surface-variant hover:text-on-surface hover:bg-white/5 mr-4 hover-lift"
         >
           <ArrowLeft className="w-5 h-5" />
         </Button>
@@ -74,8 +74,8 @@ export function AuditLogsPage() {
             <Activity className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-white">System Audit Logs</h1>
-            <p className="text-xs font-medium text-white/50 tracking-wider uppercase">Immutable record of all system activity</p>
+            <h1 className="font-title-md text-[18px] font-bold tracking-tight text-on-surface">System Audit Logs</h1>
+            <p className="font-label-caps text-[10px] text-on-surface-variant tracking-wider uppercase">Immutable record of all system activity</p>
           </div>
         </div>
       </header>
@@ -86,9 +86,9 @@ export function AuditLogsPage() {
             {error}
           </div>
         ) : (
-          <Card className="bg-black/40 border-white/10 overflow-hidden shadow-2xl rounded-xl">
-            <div className="p-4 border-b border-white/10 bg-white/5 flex items-center justify-between">
-              <div className="text-sm text-white/60 font-medium">
+          <Card className="glass-panel overflow-hidden shadow-2xl rounded-xl border-white/5">
+            <div className="p-4 border-b border-white/5 bg-black/20 flex items-center justify-between">
+              <div className="text-[13px] text-on-surface-variant font-medium">
                 Showing {logs.length} of {totalItems} events
               </div>
               <div className="flex items-center gap-3">
@@ -97,17 +97,17 @@ export function AuditLogsPage() {
                   size="icon"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1 || loading}
-                  className="h-8 w-8 bg-black/40 border-white/10 hover:bg-white/10"
+                  className="h-8 w-8 bg-surface-container border-white/5 hover:bg-white/5 text-on-surface"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
-                <span className="text-sm font-medium text-white/80">Page {page} of {totalPages || 1}</span>
+                <span className="text-[13px] font-medium text-on-surface">Page {page} of {totalPages || 1}</span>
                 <Button 
                   variant="outline"
                   size="icon"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages || loading}
-                  className="h-8 w-8 bg-black/40 border-white/10 hover:bg-white/10"
+                  className="h-8 w-8 bg-surface-container border-white/5 hover:bg-white/5 text-on-surface"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Button>
@@ -117,7 +117,7 @@ export function AuditLogsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-black/60 border-b border-white/10 text-[11px] text-white/50 uppercase tracking-widest font-bold">
+                  <tr className="bg-black/20 border-b border-white/5 font-label-caps text-[10px] text-on-surface-variant uppercase tracking-wider">
                     <th className="px-6 py-4">Timestamp</th>
                     <th className="px-6 py-4">Status</th>
                     <th className="px-6 py-4">Method & Endpoint</th>
@@ -126,7 +126,7 @@ export function AuditLogsPage() {
                     <th className="px-6 py-4">IP Address</th>
                   </tr>
                 </thead>
-                <tbody className="text-sm divide-y divide-white/5">
+                <tbody className="text-[13px] divide-y divide-white/5">
                   {loading ? (
                     <tr>
                       <td colSpan={6} className="px-6 py-20 text-center">
@@ -137,8 +137,16 @@ export function AuditLogsPage() {
                     </tr>
                   ) : logs.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-6 py-12 text-center text-white/50 font-medium">
-                        No audit logs found.
+                      <td colSpan={6} className="px-6 py-20 text-center">
+                        <div className="flex flex-col items-center justify-center text-on-surface-variant w-full max-w-sm mx-auto opacity-70">
+                          <div className="p-4 rounded-full bg-surface-container mb-4">
+                            <Activity className="w-8 h-8 text-outline" />
+                          </div>
+                          <h4 className="font-title-md font-medium text-on-surface mb-1">No Activity Found</h4>
+                          <p className="font-body-sm text-[13px] text-on-surface-variant text-balance">
+                            System audit logs are currently empty. Routine monitoring will automatically capture events as they occur.
+                          </p>
+                        </div>
                       </td>
                     </tr>
                   ) : (

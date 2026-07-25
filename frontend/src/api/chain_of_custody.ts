@@ -14,6 +14,11 @@ export interface ChainOfCustodyRecord {
 }
 
 export const chainOfCustodyApi = {
+  getRecent: async (limit: number = 50) => {
+    const res = await apiClient.get<ChainOfCustodyRecord[]>("/chain-of-custody", { params: { limit } });
+    return res.data;
+  },
+
   getForCase: async (caseId: string) => {
     const res = await apiClient.get<ChainOfCustodyRecord[]>(`/chain-of-custody/case/${caseId}`);
     return res.data;

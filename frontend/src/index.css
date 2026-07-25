@@ -1,83 +1,93 @@
 @import "tailwindcss";
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap");
 @plugin "tailwindcss-animate";
 
-/* ─── Stitch v3 Design Token System ──────────────────────────────────── */
+/* ─── Aletheia Design Token System ──────────────────────────────────── */
 @theme {
-  /* === Color Palette (from Stitch project 16718709456127470759) === */
-  --color-primary:                   #a6c8ff;
-  --color-on-primary:                #00315f;
-  --color-primary-container:         #3192fc;
-  --color-on-primary-container:      #002a53;
-  --color-primary-fixed:             #d5e3ff;
-  --color-primary-fixed-dim:         #a6c8ff;
-  --color-on-primary-fixed:          #001c3b;
-  --color-on-primary-fixed-variant:  #004786;
-  --color-inverse-primary:           #005fb0;
+  /* === Color Palette === */
+  --color-primary:                   #adc6ff;
+  --color-on-primary:                #002e6a;
+  --color-primary-container:         #4d8eff;
+  --color-on-primary-container:      #00285d;
+  --color-primary-fixed:             #d8e2ff;
+  --color-primary-fixed-dim:         #adc6ff;
+  --color-on-primary-fixed:          #001a42;
+  --color-on-primary-fixed-variant:  #004395;
+  --color-inverse-primary:           #005ac2;
 
-  --color-secondary:                 #c9bfff;
-  --color-on-secondary:              #2f158a;
-  --color-secondary-container:       #4733a1;
-  --color-on-secondary-container:    #b7aaff;
-  --color-secondary-fixed:           #e5deff;
-  --color-secondary-fixed-dim:       #c9bfff;
-  --color-on-secondary-fixed:        #1a0063;
-  --color-on-secondary-fixed-variant: #4733a1;
+  --color-secondary:                 #d0bcff;
+  --color-on-secondary:              #3c0091;
+  --color-secondary-container:       #571bc1;
+  --color-on-secondary-container:    #c4abff;
+  --color-secondary-fixed:           #e9ddff;
+  --color-secondary-fixed-dim:       #d0bcff;
+  --color-on-secondary-fixed:        #23005c;
+  --color-on-secondary-fixed-variant: #5516be;
 
-  --color-tertiary:                  #ffb875;
-  --color-on-tertiary:               #4b2800;
-  --color-tertiary-container:        #d57a00;
-  --color-on-tertiary-container:     #412200;
-  --color-tertiary-fixed:            #ffdcc0;
-  --color-tertiary-fixed-dim:        #ffb875;
-  --color-on-tertiary-fixed:         #2d1600;
-  --color-on-tertiary-fixed-variant: #6b3b00;
+  --color-tertiary:                  #4cd7f6;
+  --color-on-tertiary:               #003640;
+  --color-tertiary-container:        #009eb9;
+  --color-on-tertiary-container:     #002f38;
+  --color-tertiary-fixed:            #acedff;
+  --color-tertiary-fixed-dim:        #4cd7f6;
+  --color-on-tertiary-fixed:         #001f26;
+  --color-on-tertiary-fixed-variant: #004e5c;
 
   --color-error:                     #ffb4ab;
   --color-on-error:                  #690005;
   --color-error-container:           #93000a;
   --color-on-error-container:        #ffdad6;
 
-  --color-background:                #131315;
-  --color-on-background:             #e5e1e4;
-  --color-surface:                   #131315;
-  --color-on-surface:                #e5e1e4;
-  --color-surface-dim:               #131315;
-  --color-surface-bright:            #39393b;
-  --color-surface-tint:              #a6c8ff;
-  --color-surface-variant:           #353437;
-  --color-on-surface-variant:        #c0c7d5;
-  --color-surface-container-lowest:  #0e0e10;
-  --color-surface-container-low:     #1c1b1d;
-  --color-surface-container:         #201f21;
-  --color-surface-container-high:    #2a2a2c;
-  --color-surface-container-highest: #353437;
-  --color-inverse-surface:           #e5e1e4;
-  --color-inverse-on-surface:        #313032;
+  --color-background:                #131314;
+  --color-on-background:             #e5e2e3;
+  --color-surface:                   #131314;
+  --color-on-surface:                #e5e2e3;
+  --color-surface-dim:               #131314;
+  --color-surface-bright:            #3a393a;
+  --color-surface-tint:              #adc6ff;
+  --color-surface-variant:           #353436;
+  --color-on-surface-variant:        #c2c6d6;
+  --color-surface-container-lowest:  #0e0e0f;
+  --color-surface-container-low:     #1c1b1c;
+  --color-surface-container:         #201f20;
+  --color-surface-container-high:    #2a2a2b;
+  --color-surface-container-highest: #353436;
+  --color-inverse-surface:           #e5e2e3;
+  --color-inverse-on-surface:        #313031;
 
-  --color-outline:                   #8a919e;
-  --color-outline-variant:           #404753;
+  --color-outline:                   #8c909f;
+  --color-outline-variant:           #424754;
 
-  /* === Typography (Geist) === */
-  --font-sans:                       'Geist', system-ui, sans-serif;
-  --font-mono:                       'Geist Mono', ui-monospace, monospace;
+  /* === Typography === */
+  --font-sans:                       'Inter', system-ui, sans-serif;
+  --font-heading:                    'Space Grotesk', system-ui, sans-serif;
+  --font-mono:                       'JetBrains Mono', ui-monospace, monospace;
 
   /* === Border Radius === */
   --radius-sm:                       0.125rem;
-  --radius:                          0.125rem;
-  --radius-lg:                       0.25rem;
-  --radius-xl:                       0.5rem;
-  --radius-full:                     0.75rem;
+  --radius:                          0.25rem;
+  --radius-lg:                       0.5rem;
+  --radius-xl:                       0.75rem;
+  --radius-full:                     9999px;
 
   /* === Spacing scale (from Stitch) === */
-  --spacing-unit:                    4px;
-  --spacing-margin-sm:               16px;
-  --spacing-margin-md:               24px;
-  --spacing-margin-lg:               48px;
-  --spacing-margin:                  32px;
+  --spacing-section-gap:             48px;
+  --spacing-container-padding:       24px;
+  --spacing-base:                    8px;
   --spacing-gutter:                  16px;
-  --spacing-container-max:           1440px;
+  --spacing-container-max:           1600px;
+  --spacing-margin-edge:             40px;
+  --spacing-panel-gap:               16px;
+
+  /* === Typography (from Stitch) === */
+  --font-headline-lg:                'Inter', system-ui, sans-serif;
+  --font-body-sm:                    'Inter', system-ui, sans-serif;
+  --font-label-caps:                 'Geist', system-ui, sans-serif;
+  --font-body-md:                    'Inter', system-ui, sans-serif;
+  --font-display-lg:                 'Inter', system-ui, sans-serif;
+  --font-headline-lg-mobile:         'Inter', system-ui, sans-serif;
+  --font-mono-data:                  'Geist', ui-monospace, monospace;
+  --font-title-md:                   'Inter', system-ui, sans-serif;
 }
 
 /* ─── Base Reset ──────────────────────────────────────────────────────── */
@@ -86,9 +96,9 @@
   * { box-sizing: border-box; }
 
   body {
-    background-color: #131315;
-    color: #e5e1e4;
-    font-family: 'Geist', system-ui, sans-serif;
+    background-color: #0a0a0c;
+    color: #ededef;
+    font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -107,16 +117,59 @@
     white-space: nowrap;
     word-wrap: normal;
     direction: ltr;
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    -webkit-font-feature-settings: 'liga';
     -webkit-font-smoothing: antialiased;
     user-select: none;
   }
 
-  /* Scrollbar */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: #0A0A0C; }
-  ::-webkit-scrollbar-thumb { background: #353437; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #404753; }
+  /* Stitch Design Utilities */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(40px);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+    border-right: 1px solid rgba(255, 255, 255, 0.02);
+  }
+
+  .glass-header {
+    background: rgba(19, 19, 20, 0.6);
+    backdrop-filter: blur(40px) saturate(150%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .glass-panel-inner {
+    background: rgba(255, 255, 255, 0.015);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .ambient-glow {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--color-primary) 0%, transparent 70%);
+    opacity: 0.07;
+    filter: blur(100px);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .hover-lift {
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  /* Beautiful scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
 }
 
 /* ─── Typography Utilities ────────────────────────────────────────────── */
@@ -176,15 +229,15 @@
   }
 
   /* Font family utilities */
-  .font-display-lg   { font-family: 'Geist', sans-serif; }
-  .font-headline-lg  { font-family: 'Geist', sans-serif; }
-  .font-headline-md  { font-family: 'Geist', sans-serif; }
-  .font-body-lg      { font-family: 'Geist', sans-serif; }
-  .font-body-md      { font-family: 'Geist', sans-serif; }
-  .font-technical-sm { font-family: 'Geist', sans-serif; }
-  .font-label-xs     { font-family: 'Geist', sans-serif; }
-  .font-label-caps   { font-family: 'Geist Mono', ui-monospace, monospace; }
-  .font-code-sm      { font-family: 'Geist Mono', ui-monospace, monospace; }
+  .font-display-lg   { font-family: 'Space Grotesk', system-ui, sans-serif; }
+  .font-headline-lg  { font-family: 'Space Grotesk', system-ui, sans-serif; }
+  .font-headline-md  { font-family: 'Space Grotesk', system-ui, sans-serif; }
+  .font-body-lg      { font-family: 'Inter', system-ui, sans-serif; }
+  .font-body-md      { font-family: 'Inter', system-ui, sans-serif; }
+  .font-technical-sm { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .font-label-xs     { font-family: 'Inter', system-ui, sans-serif; font-weight: 600; }
+  .font-label-caps   { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
+  .font-code-sm      { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
   /* Scrollbar hide */
   .scrollbar-hide::-webkit-scrollbar { display: none; }
@@ -329,6 +382,27 @@
 }
 .animate-meteor-effect {
   animation: meteor 5s linear infinite;
+}
+
+@keyframes aurora {
+  from {
+    background-position: 50% 50%, 50% 50%;
+  }
+  to {
+    background-position: 350% 50%, 350% 50%;
+  }
+}
+.animate-aurora {
+  animation: aurora 60s linear infinite;
+}
+
+@keyframes border-beam {
+  100% {
+    offset-distance: 100%;
+  }
+}
+.animate-border-beam {
+  animation: border-beam calc(var(--duration)*1s) infinite linear;
 }
 
 .animate-in.fade-in { animation: fade-in 0.35s cubic-bezier(0.16,1,0.3,1) both; }

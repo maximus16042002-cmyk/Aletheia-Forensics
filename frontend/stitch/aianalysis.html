@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Aletheia Forensics - Investigations</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Geist:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#201f20",
+                        "surface": "#131314",
+                        "on-background": "#e5e2e3",
+                        "on-primary-fixed-variant": "#004395",
+                        "on-error-container": "#ffdad6",
+                        "secondary-fixed": "#e9ddff",
+                        "on-error": "#690005",
+                        "surface-container-highest": "#353436",
+                        "background": "#131314",
+                        "error": "#ffb4ab",
+                        "surface-dim": "#131314",
+                        "inverse-on-surface": "#313031",
+                        "outline": "#8c909f",
+                        "on-surface": "#e5e2e3",
+                        "on-tertiary-fixed-variant": "#004e5c",
+                        "on-primary-fixed": "#001a42",
+                        "error-container": "#93000a",
+                        "on-tertiary": "#003640",
+                        "on-surface-variant": "#c2c6d6",
+                        "secondary": "#d0bcff",
+                        "tertiary": "#4cd7f6",
+                        "surface-tint": "#adc6ff",
+                        "on-primary-container": "#00285d",
+                        "inverse-surface": "#e5e2e3",
+                        "surface-container-low": "#1c1b1c",
+                        "primary": "#adc6ff",
+                        "tertiary-fixed": "#acedff",
+                        "surface-bright": "#3a393a",
+                        "on-secondary-fixed": "#23005c",
+                        "secondary-container": "#571bc1",
+                        "tertiary-fixed-dim": "#4cd7f6",
+                        "on-tertiary-container": "#002f38",
+                        "surface-container-high": "#2a2a2b",
+                        "inverse-primary": "#005ac2",
+                        "on-secondary-fixed-variant": "#5516be",
+                        "secondary-fixed-dim": "#d0bcff",
+                        "on-secondary-container": "#c4abff",
+                        "outline-variant": "#424754",
+                        "on-primary": "#002e6a",
+                        "surface-variant": "#353436",
+                        "primary-fixed": "#d8e2ff",
+                        "on-secondary": "#3c0091",
+                        "primary-container": "#4d8eff",
+                        "on-tertiary-fixed": "#001f26",
+                        "tertiary-container": "#009eb9",
+                        "primary-fixed-dim": "#adc6ff",
+                        "surface-container-lowest": "#0e0e0f"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "section-gap": "48px",
+                        "container-padding": "24px",
+                        "base": "8px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-caps": ["Geist"],
+                        "body-md": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "mono-data": ["Geist"],
+                        "title-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "mono-data": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+                        "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #0A0A0B;
+            /* Ambient background glows */
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(76, 215, 246, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(208, 188, 255, 0.05) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+        
+        /* Glassmorphism utilities */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .glass-button {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        .glass-button::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: rgba(255, 255, 255, 0.3);
+            opacity: 0.5;
+        }
+        .glass-button:hover {
+            box-shadow: inset 0 0 20px rgba(255,255,255,0.05);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .primary-button {
+            background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+            color: white;
+            border: none;
+            position: relative;
+        }
+        .primary-button::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: rgba(255, 255, 255, 0.4);
+        }
+        
+        /* Data grid row highlight */
+        .data-row {
+            border-bottom: 0.5px solid rgba(255, 255, 255, 0.05);
+        }
+        .data-row.selected {
+            background: linear-gradient(90deg, rgba(173, 198, 255, 0.1) 0%, transparent 100%);
+        }
+
+        /* Input styling */
+        .glass-input {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s;
+        }
+        .glass-input:focus {
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+            outline: none;
+        }
+
+        /* Split view slider */
+        .split-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            cursor: ew-resize;
+            margin: 0;
+        }
+        .split-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 2px;
+            height: 100vh;
+            background: rgba(76, 215, 246, 0.8);
+            box-shadow: 0 0 10px rgba(76, 215, 246, 0.5);
+            cursor: ew-resize;
+        }
+        
+        .glow-text-cyan {
+            text-shadow: 0 0 12px rgba(76, 215, 246, 0.4);
+        }
+        .glow-text-error {
+            text-shadow: 0 0 12px rgba(255, 180, 171, 0.4);
+        }
+    </style>
+</head>
+<body class="text-on-surface antialiased overflow-hidden flex font-body-md text-body-md">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-full flex flex-col z-40 bg-surface-container-low/60 backdrop-blur-3xl h-screen w-20 hover:w-64 transition-all duration-300 border-r border-white/10 shadow-2xl shadow-black/50 group">
+<div class="flex flex-col h-full bg-surface-container-low/60 backdrop-blur-2xl border-r border-white/5">
+<!-- Header -->
+<div class="h-16 flex items-center px-6 border-b border-white/5 whitespace-nowrap overflow-hidden">
+<span class="material-symbols-outlined text-primary mr-4" style="font-variation-settings: 'FILL' 1;">fingerprint</span>
+<span class="font-headline-lg text-headline-lg font-bold text-primary tracking-tighter opacity-0 group-hover:opacity-100 transition-opacity duration-300">Aletheia</span>
+</div>
+<!-- CTA -->
+<div class="p-4 whitespace-nowrap overflow-hidden">
+<button class="primary-button w-full h-10 rounded flex items-center justify-center space-x-2 transition-all hover:brightness-110 active:scale-95 transition-transform group-hover:px-4 px-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">add</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300 hidden group-hover:inline-block">New Case</span>
+</button>
+</div>
+<!-- Tabs -->
+<div class="flex-1 flex flex-col space-y-2 py-4 overflow-y-auto overflow-x-hidden">
+<a class="flex items-center px-6 py-3 text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4">dashboard</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Dashboard</span>
+</a>
+<a class="flex items-center px-6 py-3 text-primary bg-primary/10 border-l-2 border-primary hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4" style="font-variation-settings: 'FILL' 1;">clinical_notes</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Investigations</span>
+</a>
+<a class="flex items-center px-6 py-3 text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4">folder_open</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Evidence</span>
+</a>
+<a class="flex items-center px-6 py-3 text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4">history</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Timeline</span>
+</a>
+<a class="flex items-center px-6 py-3 text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4">hub</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Network</span>
+</a>
+<a class="flex items-center px-6 py-3 text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4">description</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Reports</span>
+</a>
+</div>
+<!-- Footer Tabs -->
+<div class="mt-auto border-t border-white/5 py-4 flex flex-col space-y-2">
+<a class="flex items-center px-6 py-3 text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4">settings</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Settings</span>
+</a>
+<a class="flex items-center px-6 py-3 text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 hover:bg-white/10 transition-colors active:scale-95 transition-transform whitespace-nowrap" href="#">
+<span class="material-symbols-outlined mr-4">help_outline</span>
+<span class="font-label-caps text-label-caps opacity-0 group-hover:opacity-100 transition-opacity duration-300">Support</span>
+</a>
+<div class="px-6 py-4 flex items-center whitespace-nowrap overflow-hidden">
+<img class="w-8 h-8 rounded-full border border-white/20 object-cover shrink-0" data-alt="A macro shot of a sleek, futuristic avatar icon with subtle cyan and purple glowing edges against a dark background, representing an elite forensic analyst profile in a high-tech digital environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNbYa12Of4KrGR8xfnyIcSsPEHCeM9IS8pPkNkUJ0eV2EAcBMgWMAhsjoYw3jCwmRVDYpHq4NWb5RlW2AU6ujFcMGTq2-MIXsssWDn5oSxYaQ3s8zzS8mF9SAarY6_wAd3cfK_bHxguQWSJlDqk16EcyA2A_1-sProWW4Xv-uVeBW7JdpRzOZeq9YQyAnJCJNNxiUjqPsT1PS5lA-yTESfr813HV-b75g45AgjuMO1N9jSj2EVKv_J"/>
+<div class="ml-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-center">
+<span class="font-body-sm text-body-sm text-on-surface">Forensic Analyst</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant text-[10px]">Active Session</span>
+</div>
+</div>
+</div>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 left-20 right-0 z-30 flex justify-between items-center px-8 bg-surface-dim/40 backdrop-blur-xl w-full h-16 border-b border-white/5 bg-surface-dim/40 backdrop-blur-md border-b border-white/10 shadow-sm">
+<!-- Left Side: Breadcrumb / Product Name -->
+<div class="flex items-center space-x-4">
+<span class="font-title-md text-title-md font-bold text-on-surface">Aletheia Forensics</span>
+<span class="text-white/20">/</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">INV-2024-891A</span>
+</div>
+<!-- Center: Search (on_left in JSON, putting near left) -->
+<div class="flex-1 max-w-md mx-8 flex items-center relative hidden md:flex">
+<span class="material-symbols-outlined absolute left-3 text-on-surface-variant/50 text-sm">search</span>
+<input class="glass-input w-full h-9 rounded-full pl-9 pr-4 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/50" placeholder="Search case files, metadata..." type="text"/>
+</div>
+<!-- Right Side: Nav Links & Actions -->
+<div class="flex items-center space-x-6">
+<nav class="hidden lg:flex space-x-6">
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:text-primary transition-all cursor-pointer" href="#">All Evidence</a>
+<a class="font-body-sm text-body-sm text-primary font-semibold border-b-2 border-primary pb-1 hover:text-primary transition-all cursor-pointer" href="#">Case Files</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:text-primary transition-all cursor-pointer" href="#">Metadata</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:text-primary transition-all cursor-pointer" href="#">Exports</a>
+</nav>
+<div class="flex items-center space-x-4 border-l border-white/10 pl-6">
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer"><span class="material-symbols-outlined">notifications</span></button>
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer"><span class="material-symbols-outlined">cloud_sync</span></button>
+<button class="text-on-surface-variant hover:text-primary transition-all cursor-pointer"><span class="material-symbols-outlined">account_circle</span></button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 ml-20 mt-16 p-container-padding h-[calc(100vh-64px)] overflow-y-auto relative z-10">
+<!-- Header Section -->
+<div class="flex justify-between items-end mb-8">
+<div>
+<div class="flex items-center space-x-2 mb-2">
+<span class="font-label-caps text-label-caps text-tertiary">Authenticity Analysis Module</span>
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>
+</div>
+<h1 class="font-display-lg text-display-lg text-on-surface mb-1">Artifact EX-992.png</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Deep-scan forensic evaluation for synthetic generation artifacts.</p>
+</div>
+<div class="flex space-x-3">
+<button class="glass-button px-4 py-2 rounded flex items-center space-x-2 text-on-surface">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span class="font-label-caps text-label-caps">Export Report</span>
+</button>
+<button class="primary-button px-4 py-2 rounded flex items-center space-x-2">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">flag</span>
+<span class="font-label-caps text-label-caps">Flag Evidence</span>
+</button>
+</div>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter h-[calc(100%-120px)] min-h-[600px]">
+<!-- Left Side: Split View Image Preview (Spans 8 cols) -->
+<div class="col-span-12 lg:col-span-8 flex flex-col gap-gutter">
+<!-- Main Image Comparison Panel -->
+<div class="glass-panel rounded-xl flex-1 relative overflow-hidden flex flex-col">
+<div class="p-4 border-b border-white/5 flex justify-between items-center z-10 bg-surface/50 backdrop-blur-md">
+<div class="flex items-center space-x-4">
+<span class="font-label-caps text-label-caps text-on-surface">Original Source</span>
+<div class="h-4 w-px bg-white/10"></div>
+<span class="font-label-caps text-label-caps text-tertiary glow-text-cyan flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">troubleshoot</span>
+                                Noise Map Overlay
+                            </span>
+</div>
+<div class="flex space-x-2">
+<button class="p-1.5 rounded bg-white/5 hover:bg-white/10 transition-colors text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">zoom_in</span></button>
+<button class="p-1.5 rounded bg-white/5 hover:bg-white/10 transition-colors text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">zoom_out</span></button>
+<button class="p-1.5 rounded bg-white/5 hover:bg-white/10 transition-colors text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">filter_center_focus</span></button>
+</div>
+</div>
+<!-- Split View Container -->
+<div class="relative flex-1 bg-surface-container-lowest overflow-hidden group" id="split-container">
+<!-- Base Image (Original) -->
+<div class="absolute inset-0 w-full h-full bg-cover bg-center" data-alt="A highly realistic photographic portrait of a corporate executive in a modern office setting. Sharp focus, professional lighting, natural skin textures. Neutral, slightly cool color palette." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuB35LkbGOC-kSrhEmU2wWxRHNfGgFdm_SMSOM4GuvQLSdFUbuWw2VGkW9FFNFMIKHlPGBIfsjBahJiUIZPXXTpc8OL1OiIngvoSHXxi0hP5P-9fvLPgSxY0svwFyNjhKya-Ucfxk5SXsHfPBwaVMLkNZb8MTX0UtPkrnil0zed0odStexMNDgem0YzdHOtCt0BqqC1rjQWyCcvJfSHobMSF5UVkJeYIqUAp7SxoxKOd-zlorQ1Bzqyv')"></div>
+<!-- Overlay Image (Heatmap/Detection) clipped by slider -->
+<div class="absolute inset-0 w-full h-full bg-cover bg-center" data-alt="The exact same photographic portrait of a corporate executive, but overlaid with a highly technical, digital forensic heatmap. Neon cyan and deep purple noise patterns highlight specific areas around the eyes, jawline, and background textures indicating AI generation artifacts. High-contrast, scientific analysis aesthetic." id="split-overlay" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBZvmHV6NZdpnMd7I6YQQpm5Cpk239wgkkBVBzcybWddukujmg3ghfEttT3D9M-hsDlXS1LQVoDzwChE9zuO8cNvbGrf7HkWDOoKUKxDEX_K2NgwhDvaPBHuH_JLMIt5K8MdHvRru46ayuwViAniqKerRBskfDXsXsNxOcowkOPIECrQKuMjNJr_Tk98uVORt_7NVGAtKHTDJOFZ6RV14ERqmg2uWkx7WxsnT4pgGpajdgBQPXOuK85'); clip-path: inset(0 50% 0 0);"></div>
+<!-- Slider Input -->
+<input class="split-slider" id="split-slider" max="100" min="0" type="range" value="50"/>
+<!-- Slider visual guide -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-surface-container/80 backdrop-blur border border-tertiary/50 flex items-center justify-center pointer-events-none shadow-[0_0_15px_rgba(76,215,246,0.3)] z-30 transition-opacity opacity-0 group-hover:opacity-100" id="slider-handle">
+<span class="material-symbols-outlined text-[16px] text-tertiary">swap_horiz</span>
+</div>
+</div>
+</div>
+<!-- Bottom Metrics / History -->
+<div class="glass-panel rounded-xl h-40 p-5 flex flex-col justify-between">
+<div class="flex justify-between items-center mb-2">
+<span class="font-label-caps text-label-caps text-on-surface-variant flex items-center"><span class="material-symbols-outlined text-[14px] mr-2">timeline</span> Confidence History (Temporal Scan)</span>
+<span class="font-mono-data text-mono-data text-tertiary">Resolution: 50ms</span>
+</div>
+<!-- Minimalist Area Chart visualization -->
+<div class="flex-1 relative w-full flex items-end">
+<!-- Chart Lines (Simulated with div borders/gradients for pure CSS layout) -->
+<div class="absolute left-0 bottom-0 w-full h-full border-b border-l border-white/10"></div>
+<!-- Simulated Data Path -->
+<div class="relative w-full h-[80%] flex items-end justify-between px-1">
+<div class="w-[8%] h-[30%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">92%</div>
+</div>
+<div class="w-[8%] h-[45%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">94%</div>
+</div>
+<div class="w-[8%] h-[60%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">95%</div>
+</div>
+<div class="w-[8%] h-[85%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">98%</div>
+</div>
+<div class="w-[8%] h-[95%] bg-gradient-to-t from-error/40 to-error rounded-t-sm border-t border-error relative group shadow-[0_0_10px_rgba(255,180,171,0.3)]">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">99%</div>
+</div>
+<div class="w-[8%] h-[90%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">98%</div>
+</div>
+<div class="w-[8%] h-[98%] bg-gradient-to-t from-error/50 to-error rounded-t-sm border-t border-error relative group shadow-[0_0_10px_rgba(255,180,171,0.3)]">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">99%</div>
+</div>
+<div class="w-[8%] h-[80%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">96%</div>
+</div>
+<div class="w-[8%] h-[75%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">95%</div>
+</div>
+<div class="w-[8%] h-[85%] bg-gradient-to-t from-error/20 to-error/50 rounded-t-sm border-t border-error/50 relative group">
+<div class="absolute -top-6 left-1/2 -translate-x-1/2 font-mono-data text-[10px] text-error opacity-0 group-hover:opacity-100 transition-opacity">97%</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Side: Analysis Results (Spans 4 cols) -->
+<div class="col-span-12 lg:col-span-4 flex flex-col gap-gutter">
+<!-- Primary Detection Card -->
+<div class="glass-panel rounded-xl p-6 relative overflow-hidden flex-shrink-0">
+<!-- Subtle background glow indicating result -->
+<div class="absolute -top-20 -right-20 w-48 h-48 bg-error/10 blur-[50px] rounded-full pointer-events-none"></div>
+<div class="flex items-center space-x-2 mb-6">
+<span class="material-symbols-outlined text-error" style="font-variation-settings: 'FILL' 1;">warning</span>
+<h2 class="font-title-md text-title-md text-on-surface">AI Detection Result</h2>
+</div>
+<div class="flex flex-col items-center justify-center py-4 border-b border-white/5 mb-6">
+<div class="relative w-32 h-32 flex items-center justify-center">
+<!-- Circular Gauge SVG Simulation -->
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 100 100">
+<circle cx="50" cy="50" fill="none" r="45" stroke="rgba(255,255,255,0.05)" stroke-width="8"></circle>
+<circle class="drop-shadow-[0_0_8px_rgba(255,180,171,0.5)]" cx="50" cy="50" fill="none" r="45" stroke="#ffb4ab" stroke-dasharray="283" stroke-dashoffset="5.66" stroke-linecap="round" stroke-width="8"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-display-lg text-headline-lg text-error font-bold glow-text-error">98<span class="text-title-md">%</span></span>
+<span class="font-label-caps text-[10px] text-on-surface-variant tracking-widest mt-1">SYNTHETIC</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-center text-on-surface-variant mt-4 px-4">
+                            High probability of algorithmic generation using diffusion-based models.
+                        </p>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="bg-black/20 p-3 rounded-lg border border-white/5">
+<span class="font-label-caps text-[10px] text-on-surface-variant block mb-1">MODEL</span>
+<span class="font-mono-data text-mono-data text-on-surface block">Aletheia Vision v3.2</span>
+</div>
+<div class="bg-black/20 p-3 rounded-lg border border-white/5">
+<span class="font-label-caps text-[10px] text-on-surface-variant block mb-1">SCAN TIME</span>
+<span class="font-mono-data text-mono-data text-on-surface block">1.24s</span>
+</div>
+</div>
+</div>
+<!-- Explainability Panel -->
+<div class="glass-panel rounded-xl flex-1 flex flex-col overflow-hidden">
+<div class="p-4 border-b border-white/5 flex items-center space-x-2 bg-surface/30">
+<span class="material-symbols-outlined text-tertiary text-[18px]">psychology</span>
+<h3 class="font-label-caps text-label-caps text-on-surface">Explainability Details</h3>
+</div>
+<div class="flex-1 overflow-y-auto p-2 space-y-1">
+<!-- Reasoning Point 1 -->
+<div class="data-row p-3 hover:bg-white/5 transition-colors rounded-lg group cursor-default">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center space-x-2">
+<div class="w-2 h-2 rounded-full bg-error shadow-[0_0_5px_rgba(255,180,171,0.5)]"></div>
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">High Frequency Noise Variance</span>
+</div>
+<span class="font-mono-data text-[11px] text-error">94% match</span>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface-variant pl-4 leading-relaxed">
+                                Inconsistent noise patterns detected in the spatial frequency domain, specifically localized around the subject's facial region and hair boundaries.
+                            </p>
+</div>
+<!-- Reasoning Point 2 -->
+<div class="data-row p-3 hover:bg-white/5 transition-colors rounded-lg group cursor-default">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center space-x-2">
+<div class="w-2 h-2 rounded-full bg-error shadow-[0_0_5px_rgba(255,180,171,0.5)]"></div>
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">Pupil Asymmetry</span>
+</div>
+<span class="font-mono-data text-[11px] text-error">88% match</span>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface-variant pl-4 leading-relaxed">
+                                Geometric mismatch between left and right iris structures, including non-circular rendering anomalies typical of early GAN architectures.
+                            </p>
+</div>
+<!-- Reasoning Point 3 -->
+<div class="data-row p-3 hover:bg-white/5 transition-colors rounded-lg group cursor-default">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center space-x-2">
+<div class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_5px_rgba(76,215,246,0.5)]"></div>
+<span class="font-body-sm text-body-sm text-on-surface font-semibold">Background Defocus Artifacts</span>
+</div>
+<span class="font-mono-data text-[11px] text-tertiary">72% match</span>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface-variant pl-4 leading-relaxed">
+                                Depth-of-field simulation exhibits unnatural transition gradients at the subject-background boundary edge map.
+                            </p>
+</div>
+<!-- Reasoning Point 4 -->
+<div class="data-row p-3 hover:bg-white/5 transition-colors rounded-lg group cursor-default border-none">
+<div class="flex justify-between items-start mb-1">
+<div class="flex items-center space-x-2">
+<div class="w-2 h-2 rounded-full bg-surface-variant"></div>
+<span class="font-body-sm text-body-sm text-on-surface-variant font-semibold">Metadata Integrity</span>
+</div>
+<span class="font-mono-data text-[11px] text-on-surface-variant">Null</span>
+</div>
+<p class="font-body-sm text-[13px] text-on-surface-variant/70 pl-4 leading-relaxed">
+                                EXIF data completely stripped; common in scraped datasets or explicitly scrubbed synthetic outputs.
+                            </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<script>
+        // Split view slider logic
+        const slider = document.getElementById('split-slider');
+        const overlay = document.getElementById('split-overlay');
+        const handle = document.getElementById('slider-handle');
+
+        slider.addEventListener('input', (e) => {
+            const value = e.target.value;
+            overlay.style.clipPath = `inset(0 ${100 - value}% 0 0)`;
+            handle.style.left = `${value}%`;
+        });
+    </script>
+</body></html>

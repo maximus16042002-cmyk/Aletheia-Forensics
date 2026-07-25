@@ -1,326 +1,257 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { format } from "date-fns";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { formatDistanceToNow } from "date-fns";
 import { casesApi } from "@/api/cases";
 import { Case } from "@/types";
 import { formatAnalystName } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { motion } from "framer-motion";
-import { 
-  ChevronRight, 
-  Grid, 
-  List, 
-  Plus, 
-  Search, 
-  RefreshCw, 
-  AlertCircle, 
-  Briefcase, 
-  User, 
-  Calendar,
-  ArrowRight
-} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Loader2, AlertCircle } from "lucide-react";
+import { chainOfCustodyApi, ChainOfCustodyRecord } from "@/api/chain_of_custody";
 
-// ─── Priority badge ─────────────────────────────────────────────────────────
-function PriorityBadge({ priority }: { priority: string }) {
-  if (priority === "Critical") return <Badge variant="destructive" className="bg-red-500/20 text-red-400 border-red-500/50 hover:bg-red-500/30 font-mono tracking-widest text-[10px]">CRITICAL</Badge>;
-  if (priority === "High") return <Badge variant="default" className="bg-orange-500/20 text-orange-400 border-orange-500/50 hover:bg-orange-500/30 font-mono tracking-widest text-[10px]">ELEVATED</Badge>;
-  if (priority === "Medium") return <Badge variant="default" className="bg-blue-500/20 text-blue-400 border-blue-500/50 hover:bg-blue-500/30 font-mono tracking-widest text-[10px]">ROUTINE</Badge>;
-  return <Badge variant="outline" className="text-white/50 border-white/20 font-mono tracking-widest text-[10px]">LOW</Badge>;
-}
-
-// ─── Status badge ───────────────────────────────────────────────────────────
-function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, { dot: string; label: string }> = {
-    Open:        { dot: "bg-blue-500 animate-pulse", label: "Open" },
-    "In Progress": { dot: "bg-amber-500 animate-pulse", label: "Processing" },
-    Completed:   { dot: "bg-emerald-500",             label: "Completed" },
-    Archived:    { dot: "bg-white/30",                label: "Archived" },
-  };
-  const { dot, label } = map[status] ?? map["Open"];
-  return (
-    <span className="flex items-center gap-2 text-xs font-medium text-white/70">
-      <span className={`w-2 h-2 rounded-full ${dot} shadow-[0_0_8px_currentColor]`} />
-      {label}
-    </span>
-  );
-}
-
-// ─── Case Card ──────────────────────────────────────────────────────────────
+// ─── Case Card (Bento Grid) ──────────────────────────────────────────────
 function CaseCard({ c, onClick }: { c: Case; onClick: () => void }) {
-  const created = format(new Date(c.created_at), "MMM dd, yyyy");
+  const meta = c.forensic_summary || {
+    evidence_count: 0,
+    has_metadata: false,
+    has_ela: false,
+    has_ai: false,
+    is_manipulated: false,
+    is_verified: false
+  };
+
+  // Status colors based on real meta
+  const isError = meta.is_manipulated;
+  const isSuccess = meta.is_verified && !meta.is_manipulated;
+  
+  const glowClass = isError ? "bg-[#ff453a]/10" : isSuccess ? "bg-[#00dbe9]/5" : "bg-[#e9b3ff]/5";
+  const pillColor = isError ? "bg-[#ff453a]/20 text-[#ff453a] border-[#ff453a]/30" : isSuccess ? "bg-[#00dbe9]/10 text-[#00dbe9] border-[#00dbe9]/30" : "bg-[#e9b3ff]/10 text-[#e9b3ff] border-[#e9b3ff]/30";
+  const pillText = isError ? "MANIPULATED" : isSuccess ? "VERIFIED" : "IN PROGRESS";
+  const pillIcon = isError ? "warning" : isSuccess ? "verified" : "sync";
 
   return (
-    <Card
-      className="bg-black/40 border-white/10 overflow-hidden hover:border-white/30 transition-all duration-300 cursor-pointer group hover:bg-white/5 hover:-translate-y-1 shadow-lg"
+    <div 
       onClick={onClick}
+      className="bg-[#1c1b1b]/80 backdrop-blur-[20px] border border-white/5 rounded-xl p-5 flex flex-col gap-4 group hover:border-[#3b494b]/60 transition-colors relative overflow-hidden cursor-pointer h-full"
     >
-      {/* Card header strip */}
-      <div className="relative h-24 bg-gradient-to-br from-white/5 to-transparent border-b border-white/5 flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div
-            className="w-full h-full"
-            style={{
-              backgroundImage: "linear-gradient(rgba(255,255,255,0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.2) 1px, transparent 1px)",
-              backgroundSize: "20px 20px",
-            }}
-          />
+      {/* Decorative glow */}
+      <div className={`absolute -top-10 -right-10 w-32 h-32 ${glowClass} blur-2xl rounded-full pointer-events-none`}></div>
+      
+      <div className="flex justify-between items-start">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <h2 className="font-['Geist'] text-[18px] font-semibold text-[#e5e2e1] truncate max-w-[200px]">{c.title || c.case_number}</h2>
+            <span className={`px-1.5 py-0.5 rounded text-[9px] font-['Space_Mono'] tracking-wider border flex items-center gap-1 ${pillColor}`}>
+              <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>{pillIcon}</span> {pillText}
+            </span>
+          </div>
+          <p className="font-['Space_Mono'] text-[12px] text-[#b9cacb]">
+            Lead: <span className="text-[#e5e2e1] uppercase">{formatAnalystName(c.assigned_to)}</span> • Ev: {meta.evidence_count}
+          </p>
         </div>
-        <Briefcase className="w-10 h-10 text-primary/20 group-hover:scale-110 transition-transform duration-500" />
-        <div className="absolute top-3 left-3">
-          <PriorityBadge priority={c.priority} />
-        </div>
-        <div className="absolute top-3 right-3">
-          <StatusBadge status={c.status} />
+        <button className="text-[#b9cacb] opacity-0 group-hover:opacity-100 transition-opacity" onClick={(e) => { e.stopPropagation(); }}>
+          <span className="material-symbols-outlined">more_horiz</span>
+        </button>
+      </div>
+
+      {/* Pipeline Visualization */}
+      <div className="bg-[#131313]/50 rounded-lg p-3 border border-[#3b494b]/20 mt-auto">
+        <div className="flex justify-between items-center relative">
+          <div className="absolute top-1/2 left-0 w-full h-px bg-[#3b494b]/30 -translate-y-1/2 z-0"></div>
+          
+          <div className="flex flex-col items-center gap-1 z-10 relative">
+            <div className="w-6 h-6 rounded bg-[#00dbe9]/20 border border-[#00dbe9] flex items-center justify-center text-[#00dbe9]">
+              <span className="material-symbols-outlined text-[14px]">cloud_upload</span>
+            </div>
+            <span className="font-['Space_Mono'] text-[8px] text-[#b9cacb]">UPLD</span>
+          </div>
+          
+          <div className="flex flex-col items-center gap-1 z-10 relative">
+            <div className={`w-6 h-6 rounded border flex items-center justify-center ${meta.has_metadata ? 'bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]' : 'bg-[#131313] border-[#3b494b]/50 text-[#b9cacb]'}`}>
+              <span className="material-symbols-outlined text-[14px]">data_object</span>
+            </div>
+            <span className="font-['Space_Mono'] text-[8px] text-[#b9cacb]">META</span>
+          </div>
+          
+          <div className="flex flex-col items-center gap-1 z-10 relative">
+            <div className={`w-6 h-6 rounded border flex items-center justify-center ${meta.has_ela && isError ? 'bg-[#ff453a]/20 border-[#ff453a] text-[#ff453a] shadow-[0_0_8px_rgba(255,69,58,0.3)]' : meta.has_ela ? 'bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]' : 'bg-[#131313] border-[#3b494b]/50 text-[#b9cacb]'}`}>
+              <span className="material-symbols-outlined text-[14px]">image_search</span>
+            </div>
+            <span className={`font-['Space_Mono'] text-[8px] ${meta.has_ela && isError ? 'text-[#ff453a] font-bold' : 'text-[#b9cacb]'}`}>ELA</span>
+          </div>
+          
+          <div className="flex flex-col items-center gap-1 z-10 relative">
+             <div className={`w-6 h-6 rounded border flex items-center justify-center ${meta.has_ai && isError ? 'bg-[#ff453a]/20 border-[#ff453a] text-[#ff453a] shadow-[0_0_8px_rgba(255,69,58,0.3)]' : meta.has_ai ? 'bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]' : 'bg-[#131313] border-[#3b494b]/50 text-[#b9cacb]'}`}>
+              <span className="material-symbols-outlined text-[14px]">smart_toy</span>
+            </div>
+            <span className="font-['Space_Mono'] text-[8px] text-[#b9cacb]">AI</span>
+          </div>
+          
+          <div className="flex flex-col items-center gap-1 z-10 relative">
+            <div className={`w-6 h-6 rounded border flex items-center justify-center ${isSuccess ? 'bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9] shadow-[0_0_8px_rgba(0,219,233,0.3)]' : 'bg-[#131313] border-[#3b494b]/50 text-[#b9cacb]'}`}>
+              <span className="material-symbols-outlined text-[14px]">article</span>
+            </div>
+            <span className={`font-['Space_Mono'] text-[8px] ${isSuccess ? 'text-[#00dbe9] font-bold' : 'text-[#b9cacb]'}`}>RPRT</span>
+          </div>
         </div>
       </div>
 
-      <CardContent className="p-5">
-        <p className="text-xs font-mono text-primary/80 mb-2">{c.case_number}</p>
-        <h3 className="text-sm font-semibold text-white leading-snug mb-2 line-clamp-2 group-hover:text-blue-400 transition-colors duration-200">
-          {c.title}
-        </h3>
-        {c.description && (
-          <p className="text-xs text-white/50 line-clamp-2 mb-4">
-            {c.description}
-          </p>
-        )}
-
-        {/* Footer meta */}
-        <div className="flex items-center justify-between pt-4 border-t border-white/5">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-white/60">
-            <User className="w-3.5 h-3.5" />
-            {formatAnalystName(c.assigned_to)}
-          </span>
-          <span className="flex items-center gap-1.5 text-xs font-medium text-white/60">
-            <Calendar className="w-3.5 h-3.5" />
-            {created}
-          </span>
+      {/* Thumbnails & Suspicious Count */}
+      <div className="flex items-center gap-3 mt-1">
+        <div className="flex -space-x-2">
+          <div className="w-8 h-8 rounded border border-[#849495] bg-[#201f1f] flex items-center justify-center font-['Space_Mono'] text-[10px] text-[#b9cacb] z-20">
+            +{meta.evidence_count}
+          </div>
         </div>
-      </CardContent>
-    </Card>
+        <div className="flex-1 text-right">
+          {isError ? (
+            <span className="font-['Space_Mono'] text-[12px] text-[#ff453a] flex items-center justify-end gap-1">
+              <span className="material-symbols-outlined text-sm">warning</span> Suspicious Files
+            </span>
+          ) : isSuccess ? (
+             <span className="font-['Space_Mono'] text-[12px] text-[#b9cacb] flex items-center justify-end gap-1">
+              Analysis Complete
+            </span>
+          ) : (
+             <span className="font-['Space_Mono'] text-[12px] text-[#b9cacb] flex items-center justify-end gap-1">
+              Pending Review
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
-// ─── CasesListPage ──────────────────────────────────────────────────────────
+// ... Inside CasesListPage ...
 export function CasesListPage() {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [priorityFilter, setPriorityFilter] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const { search } = useOutletContext<{ search: string }>();
   const navigate = useNavigate();
 
   const { data: cases, isLoading, error } = useQuery({
-    queryKey: ["cases", search, statusFilter, priorityFilter],
-    queryFn: () =>
-      casesApi.list({
-        search: search || undefined,
-        status: statusFilter || undefined,
-        priority: priorityFilter || undefined,
-      }),
+    queryKey: ["cases", search],
+    queryFn: () => casesApi.list({ search: search || undefined }),
   });
 
+  const { data: auditEvents } = useQuery({
+    queryKey: ["recentAudit"],
+    queryFn: () => chainOfCustodyApi.getRecent(10),
+    refetchInterval: 10000, // Poll every 10s
+  });
+
+  // Helper to format event icons and colors
+  const getEventStyle = (action: string) => {
+    if (action.includes("Archived") || action.includes("Deleted")) return { icon: "delete", color: "bg-[#ff453a]/20 border-[#ff453a] text-[#ff453a]" };
+    if (action.includes("Analysis Triggered") || action.includes("Analysis")) return { icon: "smart_toy", color: "bg-[#e9b3ff]/20 border-[#e9b3ff] text-[#e9b3ff]" };
+    if (action.includes("Report Generated")) return { icon: "article", color: "bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]" };
+    return { icon: "upload_file", color: "bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]" };
+  };
+
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      className="max-w-[1440px] mx-auto space-y-6"
-    >
-      {/* ── Breadcrumbs ────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 text-xs font-medium text-white/50 mb-2">
-        <button onClick={() => navigate("/dashboard")} className="hover:text-primary transition-colors">Home</button>
-        <ChevronRight className="w-3 h-3" />
-        <span className="text-white">Cases</span>
+    <div className="flex-1 overflow-hidden flex flex-col lg:flex-row p-6 gap-6 relative z-10 font-sans">
+      
+      {/* Canvas: Investigation Cards */}
+      <div className="flex-1 overflow-y-auto pr-2 flex flex-col gap-3 scrollbar-hide">
+        <div className="flex justify-between items-end mb-4 shrink-0">
+          <div>
+            <h1 className="font-['Geist'] text-[24px] font-semibold text-[#e5e2e1]">Active Investigations</h1>
+            <p className="font-['Geist'] text-[14px] text-[#b9cacb] mt-1">Showing {cases?.length || 0} high-priority cases.</p>
+          </div>
+          <div className="flex gap-2">
+            <button className="px-3 py-1.5 bg-[#1c1b1b]/80 backdrop-blur-[20px] border border-white/5 rounded text-[#e5e2e1] font-['Space_Mono'] text-[12px] flex items-center gap-2 hover:bg-[#353534]/40 transition-colors">
+              <span className="material-symbols-outlined text-sm">filter_list</span> Filter
+            </button>
+            <button className="px-3 py-1.5 bg-[#1c1b1b]/80 backdrop-blur-[20px] border border-white/5 rounded text-[#e5e2e1] font-['Space_Mono'] text-[12px] flex items-center gap-2 hover:bg-[#353534]/40 transition-colors">
+              <span className="material-symbols-outlined text-sm">sort</span> Sort: Priority
+            </button>
+          </div>
+        </div>
+
+        {/* Bento Grid */}
+        {isLoading ? (
+           <div className="flex flex-col items-center justify-center h-48 text-[#b9cacb]">
+            <Loader2 className="w-8 h-8 animate-spin mb-4 opacity-50" strokeWidth={1.5} />
+            <p className="text-[13px] font-medium font-['Geist']">Loading cases...</p>
+          </div>
+        ) : error ? (
+           <div className="flex flex-col items-center justify-center h-48 text-center bg-[#93000a]/20 border border-[#ffb4ab]/20 rounded-2xl">
+            <AlertCircle className="w-8 h-8 text-[#ffb4ab] mb-3" />
+            <p className="text-[14px] text-[#ffb4ab] font-semibold">Failed to load investigations.</p>
+          </div>
+        ) : !cases || cases.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-64 text-center bg-[#1c1b1b]/80 rounded-2xl border-dashed border-white/10">
+            <span className="material-symbols-outlined text-4xl text-[#b9cacb] mb-4">folder_open</span>
+            <h3 className="font-['Geist'] text-[24px] font-bold text-[#e5e2e1] mb-2">No active investigations</h3>
+            <button
+              onClick={() => navigate("/cases/new")}
+              className="mt-4 px-6 py-2 rounded-lg bg-gradient-to-r from-[#00dbe9] to-[#00f0ff] text-[#002022] font-semibold flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-sm">add</span> INITIALIZE CASE
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 auto-rows-max">
+            <AnimatePresence>
+              {cases.map((c: Case, idx: number) => (
+                <motion.div
+                  key={c.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.05 }}
+                  className="h-full"
+                >
+                  <CaseCard c={c} onClick={() => navigate(`/cases/${c.id}`)} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
 
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Active Cases</h1>
-          <p className="text-sm text-white/60 mt-1">
-            Manage and analyze ongoing forensic investigations across the network.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {/* View toggle */}
-          <div className="flex items-center gap-1 bg-black/40 border border-white/10 p-1 rounded-lg">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setViewMode("grid")}
-              className={`h-8 w-8 rounded ${viewMode === "grid" ? "bg-white/10 text-primary" : "text-white/50 hover:text-white"}`}
-            >
-              <Grid className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setViewMode("list")}
-              className={`h-8 w-8 rounded ${viewMode === "list" ? "bg-white/10 text-primary" : "text-white/50 hover:text-white"}`}
-            >
-              <List className="w-4 h-4" />
-            </Button>
+      {/* Right Sidebar: Live Timeline */}
+      <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-4">
+        <div className="bg-[#1c1b1b]/80 backdrop-blur-[20px] border border-white/5 rounded-xl flex-1 flex flex-col overflow-hidden">
+          <div className="p-4 border-b border-[#3b494b]/30 bg-[#1c1b1b]/50 shrink-0 flex justify-between items-center">
+            <h3 className="font-['Geist'] text-[18px] font-semibold text-[#e5e2e1] flex items-center gap-2">
+              <span className="material-symbols-outlined text-[#00dbe9] text-sm">stream</span> Live Feed
+            </h3>
+            <span className="w-2 h-2 rounded-full bg-[#00dbe9] animate-pulse shadow-[0_0_6px_#00f0ff]"></span>
           </div>
-          <Button
-            onClick={() => navigate("/cases/new")}
-            className="bg-primary text-black hover:bg-primary/90 font-bold gap-2 shadow-[0_0_15px_rgba(166,200,255,0.2)]"
-          >
-            <Plus className="w-4 h-4" />
-            New Investigation
-          </Button>
-        </div>
-      </div>
+          
+          <div className="flex-1 overflow-y-auto p-4 scrollbar-hide flex flex-col gap-4 relative">
+            {/* Timeline Line */}
+            <div className="absolute left-[27px] top-4 bottom-4 w-px bg-[#3b494b]/20"></div>
+            
+            {auditEvents?.map((event: ChainOfCustodyRecord) => {
+              const style = getEventStyle(event.action);
+              return (
+                <div key={event.id} className="flex gap-3 relative z-10">
+                  <div className={`mt-1 w-6 h-6 rounded-full ${style.color} border flex items-center justify-center shrink-0`}>
+                    <span className="material-symbols-outlined text-[12px] text-inherit">{style.icon}</span>
+                  </div>
+                  <div className="flex flex-col gap-1 w-full">
+                    <div className="flex justify-between items-start">
+                      <span className="font-['Geist'] text-[13px] text-[#e5e2e1] leading-tight font-semibold truncate max-w-[150px]" title={event.action}>{event.action}</span>
+                      <span className="font-['Space_Mono'] text-[10px] text-[#b9cacb] shrink-0 whitespace-nowrap">
+                        {formatDistanceToNow(new Date(event.timestamp), { addSuffix: true })}
+                      </span>
+                    </div>
+                    <p className="font-['Space_Mono'] text-[12px] text-[#b9cacb]/80 line-clamp-2" title={event.notes}>
+                      {event.notes || "No additional notes"}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
 
-      {/* ── Filters Bar ────────────────────────────────────────────────── */}
-      <Card className="bg-black/60 backdrop-blur-xl border-white/10">
-        <div className="p-4 flex flex-col lg:flex-row gap-4 items-center">
-          {/* Search */}
-          <div className="relative w-full lg:w-80 flex-shrink-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-            <Input
-              className="bg-white/5 border-white/10 text-white pl-10 h-10 focus-visible:ring-primary focus-visible:border-primary placeholder:text-white/30"
-              placeholder="Filter cases by ID or alias..."
-              type="text"
-              value={search}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
-            />
-          </div>
-
-          {/* Filter dropdowns */}
-          <div className="flex w-full overflow-x-auto gap-3 scrollbar-hide items-center">
-            <select
-              className="h-10 bg-white/5 border border-white/10 rounded-md px-3 text-sm text-white cursor-pointer focus:ring-1 focus:ring-primary outline-none hover:bg-white/10 transition-colors min-w-[140px]"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="" className="bg-zinc-900">Status: All</option>
-              <option value="Open" className="bg-zinc-900">Open</option>
-              <option value="In Progress" className="bg-zinc-900">In Progress</option>
-              <option value="Completed" className="bg-zinc-900">Completed</option>
-              <option value="Archived" className="bg-zinc-900">Archived</option>
-            </select>
-
-            <select
-              className="h-10 bg-white/5 border border-white/10 rounded-md px-3 text-sm text-white cursor-pointer focus:ring-1 focus:ring-primary outline-none hover:bg-white/10 transition-colors min-w-[140px]"
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-            >
-              <option value="" className="bg-zinc-900">Priority: All</option>
-              <option value="Critical" className="bg-zinc-900">Critical</option>
-              <option value="High" className="bg-zinc-900">High</option>
-              <option value="Medium" className="bg-zinc-900">Medium</option>
-              <option value="Low" className="bg-zinc-900">Low</option>
-            </select>
-
-            {(search || statusFilter || priorityFilter) && (
-              <Button
-                variant="outline"
-                onClick={() => { setSearch(""); setStatusFilter(""); setPriorityFilter(""); }}
-                className="h-10 border-white/10 text-white/70 hover:text-white hover:bg-white/10 gap-2 whitespace-nowrap"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Reset
-              </Button>
+            {!auditEvents?.length && (
+              <div className="text-center mt-10 text-[#b9cacb] font-['Space_Mono'] text-xs">
+                No recent activity.
+              </div>
             )}
           </div>
         </div>
-      </Card>
+      </aside>
 
-      {/* ── Cases Grid / List ────────────────────────────────────────────── */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-          {[...Array(8)].map((_, i) => (
-            <div key={i} className="bg-white/5 border border-white/10 rounded-xl h-56 animate-pulse" />
-          ))}
-        </div>
-      ) : error ? (
-        <div className="flex flex-col items-center justify-center h-64 text-center">
-          <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
-          <p className="text-red-400 font-medium">Failed to load cases. Please try again.</p>
-        </div>
-      ) : !cases || cases.length === 0 ? (
-        <EmptyState onNew={() => navigate("/cases/new")} />
-      ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-          {cases.map((c: Case) => (
-            <CaseCard key={c.id} c={c} onClick={() => navigate(`/cases/${c.id}`)} />
-          ))}
-        </div>
-      ) : (
-        <Card className="bg-black/40 border-white/10 overflow-hidden">
-          <Table>
-            <TableHeader className="bg-white/5 border-b border-white/10">
-              <TableRow className="hover:bg-transparent border-none">
-                {["Case ID", "Title", "Status", "Priority", "Investigator", "Created", ""].map((h) => (
-                  <TableHead key={h} className="text-white/50 text-xs uppercase tracking-widest font-semibold h-12">
-                    {h}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {cases.map((c: Case) => (
-                <TableRow
-                  key={c.id}
-                  className="border-white/5 hover:bg-white/5 cursor-pointer transition-colors group"
-                  onClick={() => navigate(`/cases/${c.id}`)}
-                >
-                  <TableCell className="font-mono text-sm text-primary">{c.case_number}</TableCell>
-                  <TableCell>
-                    <p className="text-sm font-medium text-white max-w-[240px] truncate">{c.title}</p>
-                    {c.description && (
-                      <p className="text-xs text-white/50 max-w-[240px] truncate mt-1">{c.description}</p>
-                    )}
-                  </TableCell>
-                  <TableCell><StatusBadge status={c.status} /></TableCell>
-                  <TableCell><PriorityBadge priority={c.priority} /></TableCell>
-                  <TableCell className="text-sm text-white/80">
-                    {formatAnalystName(c.assigned_to)}
-                  </TableCell>
-                  <TableCell className="text-xs text-white/50 font-medium">
-                    {format(new Date(c.created_at), "MMM dd, yyyy")}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <ArrowRight className="inline-block w-4 h-4 text-white/30 group-hover:text-primary transition-all opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0" />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <div className="px-6 py-4 border-t border-white/5 flex justify-between items-center bg-white/[0.02]">
-            <span className="text-xs font-medium text-white/50">
-              Showing {cases.length} investigation{cases.length !== 1 ? "s" : ""}
-            </span>
-          </div>
-        </Card>
-      )}
-    </motion.div>
-  );
-}
-
-// ─── Empty State ─────────────────────────────────────────────────────────────
-function EmptyState({ onNew }: { onNew: () => void }) {
-  return (
-    <Card className="bg-black/40 border-white/10 flex flex-col items-center justify-center h-[400px] text-center p-8">
-      <div className="w-16 h-16 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-6">
-        <Briefcase className="w-8 h-8 text-blue-400" />
-      </div>
-      <h3 className="text-xl font-bold text-white mb-2">No investigations found</h3>
-      <p className="text-white/60 mb-8 max-w-sm text-sm">
-        Start by creating a new investigation to begin your forensic analysis.
-      </p>
-      <Button
-        onClick={onNew}
-        className="bg-primary text-black hover:bg-primary/90 font-bold gap-2"
-      >
-        <Plus className="w-4 h-4" />
-        New Investigation
-      </Button>
-    </Card>
+    </div>
   );
 }

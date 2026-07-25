@@ -35,9 +35,16 @@ class CaseInDBBase(CaseBase):
     updated_at: datetime
 
 
-class CaseRead(CaseInDBBase):
-    pass
+class ForensicSummary(BaseModel):
+    evidence_count: int = 0
+    has_metadata: bool = False
+    has_ela: bool = False
+    has_ai: bool = False
+    is_manipulated: bool = False
+    is_verified: bool = False
 
+class CaseRead(CaseInDBBase):
+    forensic_summary: Optional[ForensicSummary] = None
 
 class CaseStats(BaseModel):
     total: int

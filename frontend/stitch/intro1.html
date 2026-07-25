@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Aletheia Forensics - Initialize</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Geist:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container": "#201f20",
+                        "surface": "#131314",
+                        "on-background": "#e5e2e3",
+                        "on-primary-fixed-variant": "#004395",
+                        "on-error-container": "#ffdad6",
+                        "secondary-fixed": "#e9ddff",
+                        "on-error": "#690005",
+                        "surface-container-highest": "#353436",
+                        "background": "#131314",
+                        "error": "#ffb4ab",
+                        "surface-dim": "#131314",
+                        "inverse-on-surface": "#313031",
+                        "outline": "#8c909f",
+                        "on-surface": "#e5e2e3",
+                        "on-tertiary-fixed-variant": "#004e5c",
+                        "on-primary-fixed": "#001a42",
+                        "error-container": "#93000a",
+                        "on-tertiary": "#003640",
+                        "on-surface-variant": "#c2c6d6",
+                        "secondary": "#d0bcff",
+                        "tertiary": "#4cd7f6",
+                        "surface-tint": "#adc6ff",
+                        "on-primary-container": "#00285d",
+                        "inverse-surface": "#e5e2e3",
+                        "surface-container-low": "#1c1b1c",
+                        "primary": "#adc6ff",
+                        "tertiary-fixed": "#acedff",
+                        "surface-bright": "#3a393a",
+                        "on-secondary-fixed": "#23005c",
+                        "secondary-container": "#571bc1",
+                        "tertiary-fixed-dim": "#4cd7f6",
+                        "on-tertiary-container": "#002f38",
+                        "surface-container-high": "#2a2a2b",
+                        "inverse-primary": "#005ac2",
+                        "on-secondary-fixed-variant": "#5516be",
+                        "secondary-fixed-dim": "#d0bcff",
+                        "on-secondary-container": "#c4abff",
+                        "outline-variant": "#424754",
+                        "on-primary": "#002e6a",
+                        "surface-variant": "#353436",
+                        "primary-fixed": "#d8e2ff",
+                        "on-secondary": "#3c0091",
+                        "primary-container": "#4d8eff",
+                        "on-tertiary-fixed": "#001f26",
+                        "tertiary-container": "#009eb9",
+                        "primary-fixed-dim": "#adc6ff",
+                        "surface-container-lowest": "#0e0e0f"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "section-gap": "48px",
+                        "container-padding": "24px",
+                        "base": "8px",
+                        "gutter": "16px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter", "sans-serif"],
+                        "body-sm": ["Inter", "sans-serif"],
+                        "label-caps": ["Geist", "sans-serif"],
+                        "body-md": ["Inter", "sans-serif"],
+                        "display-lg": ["Inter", "sans-serif"],
+                        "headline-lg-mobile": ["Inter", "sans-serif"],
+                        "mono-data": ["Geist", "monospace"],
+                        "title-md": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "mono-data": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+                        "title-md": ["20px", { "lineHeight": "28px", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0A0A0B;
+            color: #e5e2e3;
+        }
+
+        .ambient-glow-primary {
+            position: absolute;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(77, 142, 255, 0.15) 0%, rgba(10, 10, 11, 0) 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            pointer-events: none;
+            filter: blur(80px);
+        }
+        
+        .ambient-glow-secondary {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(87, 27, 193, 0.1) 0%, rgba(10, 10, 11, 0) 70%);
+            top: 40%;
+            left: 60%;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            pointer-events: none;
+            filter: blur(100px);
+            animation: pulse-slow 8s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulse-slow {
+            0% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.9); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+        
+        .glass-button {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.4), rgba(255,255,255,0));
+            opacity: 0.5;
+        }
+
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 0 20px rgba(255,255,255,0.05), 0 0 15px rgba(77, 142, 255, 0.2);
+            border-color: rgba(77, 142, 255, 0.4);
+            transform: translateY(-1px);
+        }
+        
+        .glass-button:active {
+            transform: translateY(1px);
+        }
+
+        .logo-glow {
+            filter: drop-shadow(0 0 30px rgba(77, 142, 255, 0.3));
+        }
+        
+        .pulse-text {
+            animation: text-pulse 3s infinite;
+        }
+        
+        @keyframes text-pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+        }
+
+        .liquid-bg {
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(125deg, #0A0A0B 0%, #131314 50%, #1c1b1c 100%);
+            background-size: 200% 200%;
+            animation: gradient-shift 15s ease infinite;
+        }
+        
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: rgba(77, 142, 255, 0.1);
+            animation: scan 4s linear infinite;
+            z-index: 10;
+            pointer-events: none;
+        }
+        
+        @keyframes scan {
+            0% { top: -10%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 110%; opacity: 0; }
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface antialiased flex items-center justify-center relative font-body-sm">
+<!-- Background Elements -->
+<div class="liquid-bg"></div>
+<div class="ambient-glow-primary"></div>
+<div class="ambient-glow-secondary"></div>
+<div class="scanline"></div>
+<!-- Noise overlay for texture -->
+<div class="absolute inset-0 opacity-[0.015] pointer-events-none" style="background-image: url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E');"></div>
+<!-- Main Container -->
+<main class="relative z-10 flex flex-col items-center justify-center w-full max-w-4xl px-container-padding h-screen">
+<div class="glass-panel rounded-xl p-12 flex flex-col items-center justify-center w-full max-w-lg transition-transform duration-700 ease-out translate-y-0 opacity-100" id="main-panel">
+<!-- Logo Section -->
+<div class="mb-section-gap relative">
+<div class="absolute inset-0 bg-primary/20 blur-2xl rounded-full"></div>
+<img alt="Aletheia Logo" class="w-32 h-32 object-contain logo-glow relative z-10 mx-auto rounded-lg" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCukV_4g-4wGa3XJpoHC52mjnWHvZDP3-6qrdHkA88OAoDUWDl2hyemGiz1zzRLaVgAqIzqqPstVNcjDL6y3PAnSpKSw_ikBNNTM0aQQZvnyzb8bZSlWMbaMZ52yWmTFlgdAR5W5qqv-q-l9bjwMmLWt_E4HhcVqOrv0m3WzSE8Ul99rRzq4-hmIzkOB0MDkHryU1JTfYZVOkQfp7qBRttx1TraMm24Iv9lBdegUzrjVeRUyuoLezU_"/>
+</div>
+<!-- Typography Section -->
+<div class="text-center mb-10 space-y-4">
+<h1 class="font-display-lg text-display-lg text-on-surface tracking-tighter">ALETHEIA</h1>
+<p class="font-label-caps text-label-caps text-primary/80 uppercase tracking-widest">Truth Through Evidence</p>
+<div class="h-px w-16 bg-white/10 mx-auto mt-6"></div>
+</div>
+<!-- Interactive Section -->
+<div class="w-full flex flex-col items-center gap-6 mt-4">
+<button class="glass-button w-full sm:w-auto px-8 py-4 rounded-lg flex items-center justify-center gap-3 group" onclick="initSystem()">
+<span class="material-symbols-outlined text-primary group-hover:text-tertiary transition-colors" style="font-variation-settings: 'FILL' 1;">power_settings_new</span>
+<span class="font-body-md text-body-md font-semibold tracking-wide">Initialize System</span>
+</button>
+<p class="font-mono-data text-mono-data text-on-surface-variant/50 pulse-text mt-4 flex items-center gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-primary/60 inline-block"></span>
+                    Press to begin sequence
+                </p>
+</div>
+</div>
+</main>
+<!-- Subtle footer system info -->
+<div class="fixed bottom-4 left-4 right-4 flex justify-between items-center opacity-40 font-mono-data text-[10px] text-on-surface-variant z-20 pointer-events-none">
+<div>SYS_VER_4.2.1 // ENCRYPTED</div>
+<div class="flex gap-2 items-center">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+            SECURE ENVIRONMENT
+        </div>
+</div>
+<script>
+        function initSystem() {
+            const panel = document.getElementById('main-panel');
+            const btn = panel.querySelector('button');
+            const icon = btn.querySelector('.material-symbols-outlined');
+            
+            // Interaction feedback
+            icon.textContent = 'autorenew';
+            icon.classList.add('animate-spin');
+            btn.classList.add('border-primary/50', 'bg-primary/10');
+            
+            // Simulate processing then transition
+            setTimeout(() => {
+                panel.style.transform = 'scale(0.95)';
+                panel.style.opacity = '0';
+                panel.style.filter = 'blur(10px)';
+                
+                setTimeout(() => {
+                    // This would normally navigate to the dashboard
+                    console.log('System Initialized - Navigating to Dashboard');
+                    // window.location.href = '/dashboard';
+                }, 800);
+            }, 1200);
+        }
+    </script>
+</body></html>

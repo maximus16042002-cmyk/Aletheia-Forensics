@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Aletheia - Evidence Workspace</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container": "#201f20",
+                    "surface": "#131314",
+                    "on-background": "#e5e2e3",
+                    "on-primary-fixed-variant": "#004395",
+                    "on-error-container": "#ffdad6",
+                    "secondary-fixed": "#e9ddff",
+                    "on-error": "#690005",
+                    "surface-container-highest": "#353436",
+                    "background": "#131314",
+                    "error": "#ffb4ab",
+                    "surface-dim": "#131314",
+                    "inverse-on-surface": "#313031",
+                    "outline": "#8c909f",
+                    "on-surface": "#e5e2e3",
+                    "on-tertiary-fixed-variant": "#004e5c",
+                    "on-primary-fixed": "#001a42",
+                    "error-container": "#93000a",
+                    "on-tertiary": "#003640",
+                    "on-surface-variant": "#c2c6d6",
+                    "secondary": "#d0bcff",
+                    "tertiary": "#4cd7f6",
+                    "surface-tint": "#adc6ff",
+                    "on-primary-container": "#00285d",
+                    "inverse-surface": "#e5e2e3",
+                    "surface-container-low": "#1c1b1c",
+                    "primary": "#adc6ff",
+                    "tertiary-fixed": "#acedff",
+                    "surface-bright": "#3a393a",
+                    "on-secondary-fixed": "#23005c",
+                    "secondary-container": "#571bc1",
+                    "tertiary-fixed-dim": "#4cd7f6",
+                    "on-tertiary-container": "#002f38",
+                    "surface-container-high": "#2a2a2b",
+                    "inverse-primary": "#005ac2",
+                    "on-secondary-fixed-variant": "#5516be",
+                    "secondary-fixed-dim": "#d0bcff",
+                    "on-secondary-container": "#c4abff",
+                    "outline-variant": "#424754",
+                    "on-primary": "#002e6a",
+                    "surface-variant": "#353436",
+                    "primary-fixed": "#d8e2ff",
+                    "on-secondary": "#3c0091",
+                    "primary-container": "#4d8eff",
+                    "on-tertiary-fixed": "#001f26",
+                    "tertiary-container": "#009eb9",
+                    "primary-fixed-dim": "#adc6ff",
+                    "surface-container-lowest": "#0e0e0f"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "section-gap": "48px",
+                    "container-padding": "24px",
+                    "base": "8px",
+                    "gutter": "16px"
+            },
+            "fontFamily": {
+                    "headline-lg": [
+                            "Inter"
+                    ],
+                    "body-sm": [
+                            "Inter"
+                    ],
+                    "label-caps": [
+                            "Geist"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ],
+                    "display-lg": [
+                            "Inter"
+                    ],
+                    "headline-lg-mobile": [
+                            "Inter"
+                    ],
+                    "mono-data": [
+                            "Geist"
+                    ],
+                    "title-md": [
+                            "Inter"
+                    ]
+            },
+            "fontSize": {
+                    "headline-lg": [
+                            "32px",
+                            {
+                                    "lineHeight": "40px",
+                                    "letterSpacing": "-0.01em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "body-sm": [
+                            "14px",
+                            {
+                                    "lineHeight": "20px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "label-caps": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "body-md": [
+                            "16px",
+                            {
+                                    "lineHeight": "24px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "display-lg": [
+                            "48px",
+                            {
+                                    "lineHeight": "56px",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "headline-lg-mobile": [
+                            "24px",
+                            {
+                                    "lineHeight": "32px",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "mono-data": [
+                            "13px",
+                            {
+                                    "lineHeight": "18px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "title-md": [
+                            "20px",
+                            {
+                                    "lineHeight": "28px",
+                                    "fontWeight": "600"
+                            }
+                    ]
+            }
+    },
+        },
+      }
+    </script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Geist:wght@400;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        body {
+            background-color: #0A0A0B;
+            /* Ambient background glows */
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(77, 142, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(208, 188, 255, 0.05) 0%, transparent 50%);
+            overflow: hidden; /* App-like layout */
+        }
+        
+        .glass-panel {
+            background: rgba(32, 31, 32, 0.6); /* surface-container with opacity */
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 0.5px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .data-grid-row {
+            border-bottom: 0.5px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Custom Scrollbar for tight spaces */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="text-on-surface h-screen w-screen flex antialiased">
+<!-- SideNavBar (Shared Component) -->
+<nav class="fixed left-0 top-0 h-full flex flex-col z-40 bg-surface-container-low/60 backdrop-blur-3xl h-screen w-20 hover:w-64 transition-all duration-300 border-r border-white/10 shadow-2xl shadow-black/50 group">
+<!-- Header -->
+<div class="p-4 flex items-center gap-4 border-b border-white/5 whitespace-nowrap overflow-hidden">
+<div class="w-10 h-10 rounded-full bg-surface flex-shrink-0 flex items-center justify-center border border-white/10">
+<span class="material-symbols-outlined text-primary text-xl">policy</span>
+</div>
+<div class="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+<div class="font-headline-lg text-headline-lg font-bold text-primary tracking-tighter">Aletheia</div>
+<div class="font-label-caps text-label-caps text-on-surface-variant/70">Digital Forensics</div>
+</div>
+</div>
+<!-- CTA -->
+<div class="px-4 py-4 whitespace-nowrap overflow-hidden">
+<button class="w-full flex items-center gap-3 bg-gradient-to-b from-[#3B82F6] to-[#2563EB] text-white rounded-lg p-3 justify-center shadow-lg hover:shadow-primary/20 transition-all border-t border-white/20 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-sm">add</span>
+<span class="font-body-sm text-body-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity duration-300">New Case</span>
+</button>
+</div>
+<!-- Tabs -->
+<div class="flex-1 overflow-y-auto py-2 flex flex-col gap-1 px-2 whitespace-nowrap">
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">dashboard</span>
+<span class="font-body-md text-body-md opacity-0 group-hover:opacity-100 transition-opacity duration-300">Dashboard</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">clinical_notes</span>
+<span class="font-body-md text-body-md opacity-0 group-hover:opacity-100 transition-opacity duration-300">Investigations</span>
+</a>
+<!-- Active Tab -->
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-primary bg-primary/10 border-l-2 border-primary transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">folder_open</span>
+<span class="font-body-md text-body-md opacity-0 group-hover:opacity-100 transition-opacity duration-300">Evidence</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">history</span>
+<span class="font-body-md text-body-md opacity-0 group-hover:opacity-100 transition-opacity duration-300">Timeline</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">hub</span>
+<span class="font-body-md text-body-md opacity-0 group-hover:opacity-100 transition-opacity duration-300">Network</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-on-surface-variant/70 hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">description</span>
+<span class="font-body-md text-body-md opacity-0 group-hover:opacity-100 transition-opacity duration-300">Reports</span>
+</a>
+</div>
+<!-- Footer -->
+<div class="mt-auto border-t border-white/5 p-2 flex flex-col gap-1 whitespace-nowrap overflow-hidden">
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-on-surface-variant/70 hover:text-on-surface hover:bg-white/10 transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">settings</span>
+<span class="font-body-sm text-body-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300">Settings</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 rounded-lg text-on-surface-variant/70 hover:text-on-surface hover:bg-white/10 transition-colors cursor-pointer group/item" href="#">
+<span class="material-symbols-outlined flex-shrink-0">help_outline</span>
+<span class="font-body-sm text-body-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300">Support</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area (Offset by SideNav base width) -->
+<main class="flex-1 ml-20 flex flex-col h-full relative z-0">
+<!-- TopNavBar (Shared Component) -->
+<header class="fixed top-0 left-20 right-0 z-30 flex justify-between items-center px-8 bg-surface-dim/40 backdrop-blur-xl w-full h-16 shadow-sm">
+<div class="flex items-center gap-8">
+<span class="font-title-md text-title-md font-bold text-on-surface">Aletheia Forensics</span>
+<!-- Nav Links -->
+<nav class="hidden md:flex items-center gap-6 pt-1">
+<a class="font-body-sm text-body-sm text-primary font-semibold border-b-2 border-primary pb-1" href="#">All Evidence</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-all" href="#">Case Files</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-all" href="#">Metadata</a>
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-all" href="#">Exports</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<!-- Search (Simplified for layout) -->
+<div class="relative hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-sm">search</span>
+<input class="bg-black/20 border border-white/10 rounded-full py-1.5 pl-9 pr-4 text-sm font-body-sm text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all w-64 placeholder-outline" placeholder="Search case data..." type="text"/>
+</div>
+<div class="flex items-center gap-2 border-l border-white/10 pl-4">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-all cursor-pointer rounded-full hover:bg-white/5 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="p-2 text-on-surface-variant hover:text-primary transition-all cursor-pointer rounded-full hover:bg-white/5 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">cloud_sync</span>
+</button>
+<div class="w-8 h-8 rounded-full border border-white/20 ml-2 overflow-hidden cursor-pointer">
+<img alt="Investigator Avatar" class="w-full h-full object-cover" data-alt="A macro shot of a sleek, dark metallic security badge or insignia with a subtle electric blue glow, set against a completely black background, high contrast, cinematic lighting, emphasizing security and elite tech." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAs_GbEuyiTVtz5iA7uWmvUDQpL7htHZhQMIPbjqoqgJroo7Klg1cxhVYMeHcyAnN1M-Fqi5lJS24I2U7h3iKpMo-MMrjDWHH_tmuemJobQuIzIN909bFg-rRNeetmuGrlvzN2zRuebtQX-5ts5PuwbFi_VGMYv0ONBtvB5OtGWDTR8e8ewUZ09paJ92H8ZcdtJfN8DNqor7bSnXVJziUfBp9GV3xpSZ2ZKEkRXtP1oKl3WlqJOPN5c"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Workspace Layout -->
+<div class="flex-1 mt-16 p-4 md:p-6 lg:p-8 flex flex-col gap-4 overflow-hidden h-[calc(100vh-64px)]">
+<!-- Top Row: Explorer, Viewer, Inspector -->
+<div class="flex-1 flex gap-4 min-h-0">
+<!-- Left Sidebar: Evidence Explorer -->
+<aside class="glass-panel w-64 rounded-xl flex flex-col hidden lg:flex">
+<div class="p-4 border-b border-white/5 flex items-center justify-between">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant">Evidence Tree</h2>
+<button class="text-outline hover:text-primary"><span class="material-symbols-outlined text-[16px]">filter_list</span></button>
+</div>
+<div class="flex-1 overflow-y-auto p-2">
+<!-- Tree Item -->
+<div class="flex items-center gap-2 p-1.5 rounded hover:bg-white/5 cursor-pointer text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-outline">expand_more</span>
+<span class="material-symbols-outlined text-[16px] text-primary">folder</span>
+<span class="font-body-sm text-body-sm truncate">Extraction_01</span>
+</div>
+<div class="pl-6 flex flex-col">
+<div class="flex items-center gap-2 p-1.5 rounded bg-white/5 border-l border-primary/30 cursor-pointer text-primary">
+<span class="material-symbols-outlined text-[16px] text-secondary">image</span>
+<span class="font-body-sm text-body-sm truncate">IMG_8932_suspicious.jpg</span>
+</div>
+<div class="flex items-center gap-2 p-1.5 rounded hover:bg-white/5 cursor-pointer text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-outline">description</span>
+<span class="font-body-sm text-body-sm truncate">chat_log_export.csv</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Center: Main Previewer -->
+<section class="glass-panel flex-1 rounded-xl flex flex-col relative overflow-hidden">
+<!-- Preview Toolbar -->
+<div class="h-12 border-b border-white/5 flex items-center justify-between px-4 bg-black/10">
+<div class="flex items-center gap-3">
+<span class="font-mono-data text-mono-data text-primary">IMG_8932_suspicious.jpg</span>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-error/10 text-error border border-error/20">FLAGGED</span>
+</div>
+<!-- Analysis Toggles -->
+<div class="flex items-center bg-black/30 rounded-lg p-1 border border-white/10">
+<button class="px-3 py-1 rounded text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors">RGB</button>
+<button class="px-3 py-1 rounded text-xs font-semibold bg-surface-variant text-on-surface shadow-sm border border-white/5">ELA</button>
+<button class="px-3 py-1 rounded text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors">Luminance</button>
+</div>
+</div>
+<!-- Canvas Area -->
+<div class="flex-1 bg-surface-container-lowest relative flex items-center justify-center p-8 overflow-hidden">
+<!-- Simulated Image with ELA Heatmap Overlay -->
+<div class="relative max-w-full max-h-full aspect-video border border-white/10 shadow-2xl rounded-sm overflow-hidden group">
+<!-- Base Image Placeholder -->
+<div class="w-full h-full bg-cover bg-center absolute inset-0 mix-blend-luminosity opacity-40" data-alt="A slightly blurred, covertly taken photograph of an industrial loading dock at night, illuminated by harsh orange sodium streetlights, casting deep, dramatic shadows. The image has a slightly grainy, digital artifact texture typical of surveillance footage." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCEEYm7XQIC06VybpO04aOJEFmhbMFvHT7qQc27kfeuspvyPHywqQ3F5rlbe-EsoaKcCqMthrr3pviMml0fzl_N7lFMdzhhL5_T1PTvDIKcZ_zNZlArAkpV_8BqaGAsEM1FYOZF0lAK9Lt15D-Mw6H4rqHkwtfbJYN-ztfiFndXQRESbe8p-xVCpMoXZJ7L8A-Bio6tld_Uxci96W7Ngo7jVdIESt7-cWEtHM2EOrDBHp7iMXv-BQgx')"></div>
+<!-- ELA Heatmap Simulation (CSS Gradient) -->
+<div class="absolute inset-0 opacity-80 mix-blend-screen" style="background: radial-gradient(circle at 70% 30%, rgba(255,50,50,0.8) 0%, rgba(255,200,50,0.4) 20%, transparent 50%), radial-gradient(circle at 20% 80%, rgba(50,150,255,0.6) 0%, transparent 40%);"></div>
+<!-- Crosshair / Reticle Overlay (Decorative) -->
+<div class="absolute inset-0 pointer-events-none opacity-20 border border-primary/50">
+<div class="absolute top-1/2 left-0 w-full h-[1px] bg-primary/30"></div>
+<div class="absolute left-1/2 top-0 h-full w-[1px] bg-primary/30"></div>
+</div>
+</div>
+<!-- Zoom controls floating -->
+<div class="absolute bottom-4 right-4 flex bg-black/50 backdrop-blur-md rounded-lg border border-white/10 p-1">
+<button class="p-1.5 text-outline hover:text-primary"><span class="material-symbols-outlined text-[18px]">remove</span></button>
+<div class="px-2 flex items-center justify-center border-l border-r border-white/10 mx-1">
+<span class="font-mono-data text-mono-data text-on-surface">145%</span>
+</div>
+<button class="p-1.5 text-outline hover:text-primary"><span class="material-symbols-outlined text-[18px]">add</span></button>
+</div>
+</div>
+</section>
+<!-- Right Sidebar: Metadata Inspector -->
+<aside class="glass-panel w-80 rounded-xl flex flex-col hidden xl:flex">
+<div class="p-4 border-b border-white/5">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">info</span> Inspector
+                        </h2>
+</div>
+<div class="flex-1 overflow-y-auto">
+<!-- Section: File Info -->
+<div class="p-3 border-b border-white/5">
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider mb-2">File Signatures</div>
+<div class="grid grid-cols-3 gap-x-2 gap-y-1 mb-1">
+<div class="col-span-1 font-mono-data text-[11px] text-on-surface-variant">Size</div>
+<div class="col-span-2 font-mono-data text-[11px] text-on-surface text-right">4.2 MB</div>
+</div>
+<div class="grid grid-cols-3 gap-x-2 gap-y-1 mb-1">
+<div class="col-span-1 font-mono-data text-[11px] text-on-surface-variant">MIME</div>
+<div class="col-span-2 font-mono-data text-[11px] text-on-surface text-right">image/jpeg</div>
+</div>
+<div class="mt-2 p-2 bg-black/30 rounded border border-white/5">
+<div class="font-mono-data text-[10px] text-primary mb-1">SHA-256 Hash</div>
+<div class="font-mono-data text-[10px] text-on-surface break-all select-all">e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</div>
+</div>
+</div>
+<!-- Section: EXIF Data -->
+<div class="p-3">
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider mb-2 flex justify-between items-center">
+                                EXIF Metadata
+                                <span class="material-symbols-outlined text-[14px] text-error" title="Anomalies detected">warning</span>
+</div>
+<!-- Dense Table -->
+<div class="text-left w-full border-collapse">
+<div class="data-grid-row flex py-1.5">
+<div class="w-1/3 font-mono-data text-[11px] text-on-surface-variant">Make</div>
+<div class="w-2/3 font-mono-data text-[11px] text-on-surface pl-2">Apple</div>
+</div>
+<div class="data-grid-row flex py-1.5">
+<div class="w-1/3 font-mono-data text-[11px] text-on-surface-variant">Model</div>
+<div class="w-2/3 font-mono-data text-[11px] text-on-surface pl-2">iPhone 13 Pro</div>
+</div>
+<div class="data-grid-row flex py-1.5 bg-error/5 relative">
+<div class="absolute left-0 top-0 bottom-0 w-[2px] bg-error"></div>
+<div class="w-1/3 font-mono-data text-[11px] text-error pl-1">Software</div>
+<div class="w-2/3 font-mono-data text-[11px] text-on-surface pl-2">Adobe Photoshop 24.0 (Macintosh)</div>
+</div>
+<div class="data-grid-row flex py-1.5">
+<div class="w-1/3 font-mono-data text-[11px] text-on-surface-variant">GPS Lat</div>
+<div class="w-2/3 font-mono-data text-[11px] text-primary pl-2 cursor-pointer hover:underline">37°46'39.2"N</div>
+</div>
+<div class="data-grid-row flex py-1.5">
+<div class="w-1/3 font-mono-data text-[11px] text-on-surface-variant">GPS Lon</div>
+<div class="w-2/3 font-mono-data text-[11px] text-primary pl-2 cursor-pointer hover:underline">122°23'11.5"W</div>
+</div>
+</div>
+</div>
+</div>
+</aside>
+</div>
+<!-- Bottom: Forensic Timeline -->
+<section class="glass-panel h-48 rounded-xl flex flex-col flex-shrink-0">
+<div class="px-4 py-2 border-b border-white/5 flex items-center justify-between">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">linear_scale</span> Event Timeline
+                    </h2>
+<div class="flex gap-2">
+<button class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-mono-data text-on-surface-variant">Zoom In</button>
+</div>
+</div>
+<!-- Timeline Canvas area (conceptual) -->
+<div class="flex-1 relative overflow-hidden bg-black/20 p-4">
+<!-- Center line -->
+<div class="absolute top-1/2 left-0 w-full h-[1px] bg-white/10 -translate-y-1/2"></div>
+<!-- Markers container -->
+<div class="relative w-full h-full flex items-center">
+<!-- Marker 1 -->
+<div class="absolute left-[20%] flex flex-col items-center group cursor-pointer -translate-y-4">
+<div class="font-mono-data text-[9px] text-outline mb-1">Oct 12, 14:32</div>
+<div class="w-2 h-2 rounded-full bg-secondary border border-black shadow-[0_0_8px_rgba(208,188,255,0.6)]"></div>
+<div class="h-8 w-[1px] bg-secondary/50 my-1 group-hover:bg-secondary"></div>
+<div class="bg-surface-container-high border border-white/10 p-1.5 rounded text-[10px] font-body-sm shadow-lg whitespace-nowrap hidden group-hover:block absolute top-full mt-1 z-10">
+                                File Created
+                            </div>
+</div>
+<!-- Marker 2 (Active) -->
+<div class="absolute left-[45%] flex flex-col items-center group cursor-pointer -translate-y-4">
+<div class="font-mono-data text-[9px] text-primary font-bold mb-1">Oct 14, 09:15</div>
+<div class="w-3 h-3 rounded-full bg-primary border-2 border-black shadow-[0_0_12px_rgba(173,198,255,0.8)] z-10"></div>
+<div class="h-8 w-[2px] bg-primary my-1"></div>
+<div class="bg-primary/20 border border-primary/50 text-primary p-1.5 rounded text-[10px] font-body-sm shadow-lg whitespace-nowrap absolute top-full mt-1 z-10">
+                                EXIF Modified
+                            </div>
+</div>
+<!-- Marker 3 -->
+<div class="absolute left-[75%] flex flex-col items-center group cursor-pointer -translate-y-4">
+<div class="font-mono-data text-[9px] text-outline mb-1">Oct 15, 11:00</div>
+<div class="w-2 h-2 rounded-full bg-error border border-black shadow-[0_0_8px_rgba(255,180,171,0.6)]"></div>
+<div class="h-8 w-[1px] bg-error/50 my-1 group-hover:bg-error"></div>
+<div class="bg-surface-container-high border border-white/10 p-1.5 rounded text-[10px] font-body-sm shadow-lg whitespace-nowrap hidden group-hover:block absolute top-full mt-1 z-10 text-error">
+                                Exported to USB
+                            </div>
+</div>
+</div>
+<!-- Time Scale -->
+<div class="absolute bottom-2 left-0 w-full flex justify-between px-4 text-[9px] font-mono-data text-outline/50">
+<span>Oct 10</span>
+<span>Oct 13</span>
+<span>Oct 16</span>
+</div>
+</div>
+</section>
+</div>
+</main>
+</body></html>

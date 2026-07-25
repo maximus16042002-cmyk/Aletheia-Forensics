@@ -41,7 +41,9 @@ def assigned_case_id(client: TestClient, admin_headers: dict[str, str]) -> str:
     return res.json()["id"]
 
 
-def test_upload_evidence_success_and_hash(client: TestClient, admin_headers: dict[str, str], sample_case_id: str) -> None:
+def test_upload_evidence_success_and_hash(client: TestClient, admin_headers: dict[str, str], sample_case_id: str, monkeypatch) -> None:
+    import app.api.v1.evidence as evidence_module
+    monkeypatch.setattr(evidence_module.storage_service, "upload_file", AsyncMock(side_effect=lambda path, *_: path))
     # Upload a small text file
     file_content = b"test content " + __import__("uuid").uuid4().bytes
     files = {"file": ("evidence.txt", file_content, "text/plain")}
@@ -96,7 +98,9 @@ def test_rbac_analyst_cannot_access_unassigned_evidence(client: TestClient, anal
     res = client.post(f"/api/v1/cases/{sample_case_id}/evidence", files=files, headers=analyst_headers)
     assert res.status_code == 403
 
-def test_rbac_analyst_can_access_assigned_evidence(client: TestClient, analyst_headers: dict[str, str], assigned_case_id: str) -> None:
+def test_rbac_analyst_can_access_assigned_evidence(client: TestClient, analyst_headers: dict[str, str], assigned_case_id: str, monkeypatch) -> None:
+    import app.api.v1.evidence as evidence_module
+    monkeypatch.setattr(evidence_module.storage_service, "upload_file", AsyncMock(side_effect=lambda path, *_: path))
     # Upload
     files = {"file": ("evidence.txt", b"test " + __import__("uuid").uuid4().bytes, "text/plain")}
     res = client.post(f"/api/v1/cases/{assigned_case_id}/evidence", files=files, headers=analyst_headers)
@@ -107,7 +111,10 @@ def test_rbac_analyst_can_access_assigned_evidence(client: TestClient, analyst_h
     assert list_res.status_code == 200
     assert len(list_res.json()["evidence"]) == 1
 
-def test_delete_evidence(client: TestClient, admin_headers: dict[str, str], sample_case_id: str) -> None:
+def test_delete_evidence(client: TestClient, admin_headers: dict[str, str], sample_case_id: str, monkeypatch) -> None:
+    import app.api.v1.evidence as evidence_module
+    monkeypatch.setattr(evidence_module.storage_service, "upload_file", AsyncMock(side_effect=lambda path, *_: path))
+    monkeypatch.setattr(evidence_module.storage_service, "delete_file", AsyncMock(return_value=True))
     # Create
     files = {"file": ("delete_me.txt", b"test " + __import__("uuid").uuid4().bytes, "text/plain")}
     res = client.post(f"/api/v1/cases/{sample_case_id}/evidence", files=files, headers=admin_headers)

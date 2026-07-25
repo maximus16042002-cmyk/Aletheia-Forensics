@@ -50,7 +50,7 @@ def test_trigger_ela_unsupported_format(client, db_session, test_user):
     headers = {"Authorization": f"Bearer {token}"}
 
     response = client.post(
-        f"/api/v1/evidence/{evidence.id}/analysis/ela",
+        f"/api/v1/cases/{case.id}/evidence/{evidence.id}/analyze?analysis_type=ELA",
         headers=headers
     )
     
@@ -82,10 +82,9 @@ def test_trigger_ela_success(client, db_session, test_user):
     from app.services.auth import create_access_token
     token = create_access_token(test_user)
     headers = {"Authorization": f"Bearer {token}"}
-
-    with patch('app.api.v1.evidence.analysis_service.process_analysis') as mock_process:
+    with patch('app.api.v1.endpoints.analysis.analysis_service.process_analysis') as mock_process:
         response = client.post(
-            f"/api/v1/evidence/{evidence.id}/analysis/ela",
+            f"/api/v1/cases/{case.id}/evidence/{evidence.id}/analyze?analysis_type=ELA",
             headers=headers
         )
     
@@ -96,6 +95,6 @@ def test_trigger_ela_success(client, db_session, test_user):
     
     analysis_id = data["id"]
 
-    get_resp = client.get(f"/api/v1/evidence/analysis/{analysis_id}", headers=headers)
+    get_resp = client.get(f"/api/v1/cases/{case.id}/evidence/{evidence.id}/analysis", headers=headers)
     assert get_resp.status_code == 200
-    assert get_resp.json()["status"] == "PENDING"
+    assert any(a["id"] == analysis_id for a in get_resp.json())

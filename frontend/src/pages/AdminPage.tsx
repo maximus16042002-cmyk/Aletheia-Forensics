@@ -42,7 +42,7 @@ export function AdminPage() {
       </div>
 
       {/* Main Content */}
-      <Card className="bg-black/40 border-white/10 flex-1 shadow-2xl">
+      <Card className="glass-panel border-white/5 flex-1 shadow-2xl overflow-hidden rounded-2xl">
         <CardContent className="p-8">
           <div className="max-w-2xl">
             <div className="flex items-center gap-6 mb-10 pb-6 border-b border-white/10">
@@ -83,16 +83,16 @@ export function AdminPage() {
             </div>
 
             <div className="mt-12">
-              <h2 className="text-xl font-bold text-white mb-6">System Tools</h2>
+              <h2 className="text-xl font-bold text-on-surface mb-6">System Tools</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Link to="/admin/audit-logs" className="block">
-                  <div className="bg-black/60 border border-white/10 hover:border-primary/50 hover:bg-white/5 rounded-xl p-6 transition-all duration-300 group flex flex-col gap-3 h-full">
-                    <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2 group-hover:scale-110 transition-transform shadow-inner">
+                  <div className="bg-surface-container border border-white/5 hover:border-primary/50 rounded-xl p-6 transition-all duration-300 group flex flex-col gap-3 h-full hover-lift">
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2 shadow-inner">
                       <FileSignature className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-white group-hover:text-primary transition-colors">System Audit Logs</h3>
-                      <p className="text-sm text-white/50 mt-2 leading-relaxed">View global immutable audit trail of all platform actions.</p>
+                      <h3 className="text-lg font-bold text-on-surface group-hover:text-primary transition-colors">System Audit Logs</h3>
+                      <p className="text-[13px] font-body-sm text-on-surface-variant mt-2 leading-relaxed">View global immutable audit trail of all platform actions.</p>
                     </div>
                   </div>
                 </Link>

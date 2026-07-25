@@ -1,29 +1,44 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router-dom";
-
-import { AdminPage } from "@/pages/AdminPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { LoginPage } from "@/pages/LoginPage";
-import { RegisterPage } from "@/pages/RegisterPage";
-import { LandingPage } from "@/pages/LandingPage";
 import { ProtectedRoute } from "@/routes/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
-import { CasesListPage } from "@/pages/CasesListPage";
-import { CaseFormPage } from "@/pages/CaseFormPage";
-import { CaseDetailsPage } from "@/pages/CaseDetailsPage";
-import { AuditLogsPage } from "@/pages/AuditLogsPage";
+import { Loader2 } from "lucide-react";
+
+const LoadingFallback = () => (
+  <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] gap-4">
+    <Loader2 className="h-8 w-8 animate-spin text-[#00dbe9]" />
+    <p className="text-on-surface-variant font-mono-data text-sm tracking-widest uppercase animate-pulse">Initializing Subsystems</p>
+  </div>
+);
+
+const withSuspense = (Component: React.ComponentType) => (
+  <Suspense fallback={<LoadingFallback />}>
+    <Component />
+  </Suspense>
+);
+
+const AdminPage = lazy(() => import("@/pages/AdminPage").then(m => ({ default: m.AdminPage })));
+const DashboardPage = lazy(() => import("@/pages/DashboardPage").then(m => ({ default: m.DashboardPage })));
+const LoginPage = lazy(() => import("@/pages/LoginPage").then(m => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import("@/pages/RegisterPage").then(m => ({ default: m.RegisterPage })));
+const LandingPage = lazy(() => import("@/pages/LandingPage").then(m => ({ default: m.LandingPage })));
+const CasesListPage = lazy(() => import("@/pages/CasesListPage").then(m => ({ default: m.CasesListPage })));
+const CaseFormPage = lazy(() => import("@/pages/CaseFormPage").then(m => ({ default: m.CaseFormPage })));
+const CaseDetailsPage = lazy(() => import("@/pages/CaseDetailsPage").then(m => ({ default: m.CaseDetailsPage })));
+const AuditLogsPage = lazy(() => import("@/pages/AuditLogsPage").then(m => ({ default: m.AuditLogsPage })));
 
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <LandingPage />,
+    element: withSuspense(LandingPage),
   },
   {
     path: "/login",
-    element: <LoginPage />,
+    element: withSuspense(LoginPage),
   },
   {
     path: "/register",
-    element: <RegisterPage />,
+    element: withSuspense(RegisterPage),
   },
   {
     element: (
@@ -34,25 +49,25 @@ export const router = createBrowserRouter([
     children: [
       {
         path: "/dashboard",
-        element: <DashboardPage />,
+        element: withSuspense(DashboardPage),
       },
       {
         path: "/cases",
-        element: <CasesListPage />,
+        element: withSuspense(CasesListPage),
       },
       {
         path: "/cases/new",
-        element: <CaseFormPage />,
+        element: withSuspense(CaseFormPage),
       },
       {
         path: "/cases/:id/edit",
-        element: <CaseFormPage />,
+        element: withSuspense(CaseFormPage),
       },
       {
         path: "/admin",
         element: (
           <ProtectedRoute roles={["Admin"]}>
-            <AdminPage />
+            {withSuspense(AdminPage)}
           </ProtectedRoute>
         ),
       },
@@ -60,7 +75,7 @@ export const router = createBrowserRouter([
         path: "/admin/audit-logs",
         element: (
           <ProtectedRoute roles={["Admin"]}>
-            <AuditLogsPage />
+            {withSuspense(AuditLogsPage)}
           </ProtectedRoute>
         ),
       },
@@ -70,7 +85,7 @@ export const router = createBrowserRouter([
     path: "/cases/:id",
     element: (
       <ProtectedRoute>
-        <CaseDetailsPage />
+        {withSuspense(CaseDetailsPage)}
       </ProtectedRoute>
     ),
   }
