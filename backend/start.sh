@@ -1,16 +1,26 @@
 #!/usr/bin/env sh
-set -e
 
-echo "Starting backend initialization..."
+run_app() {
+    echo "Starting backend initialization..."
+    
+    if ! alembic upgrade head; then
+        echo "Alembic migrations failed!"
+        return 1
+    fi
 
-# Run database migrations
-echo "Running Alembic migrations..."
-alembic upgrade head
+    if ! python -m app.db.seed; then
+        echo "Database seeding failed!"
+        return 1
+    fi
 
-# Seed default admin data
-echo "Seeding default data..."
-python -m app.db.seed
+    echo "Starting Uvicorn..."
+    if ! uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}; then
+        echo "Uvicorn failed!"
+        return 1
+    fi
+}
 
-# Start the web server
-echo "Starting Uvicorn..."
-exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
+run_app > /app/startup.log 2>&1
+
+echo "Application crashed. Starting fallback log server..."
+python -m http.server ${PORT:-8000} --directory /app
