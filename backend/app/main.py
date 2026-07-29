@@ -55,10 +55,3 @@ def root() -> dict[str, str]:
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "aletheia-backend", "version": settings.version}
 
-@app.get("/debug-log")
-def debug_log():
-    try:
-        with open("/app/startup.log", "r") as f:
-            return {"log": f.read()}
-    except Exception as e:
-        return {"error": str(e)}

@@ -44,7 +44,8 @@ class Settings(BaseSettings):
 
     @property
     def is_database_configured(self) -> bool:
-        return "<project-ref>" not in self.database_url and "<password>" not in self.database_url
+        unconfigured_strings = ["<project-ref>", "<password>", "%3Cproject-ref%3E", "%3Cpassword%3E"]
+        return not any(s in self.database_url for s in unconfigured_strings)
 
     @model_validator(mode="before")
     @classmethod
