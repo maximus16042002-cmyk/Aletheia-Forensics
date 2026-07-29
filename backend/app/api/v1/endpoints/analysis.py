@@ -25,7 +25,7 @@ def trigger_analysis(
 ):
     case = db.query(Case).filter(Case.id == str(case_id)).first()
     if not case:
-        raise HTTPException(status_code=404, detail="Case not found")
+        raise HTTPException(status_code=404, detail={"error_code": "CASE_NOT_FOUND", "message": "Case not found"})
 
     evidence = db.query(EvidenceFile).filter(
         EvidenceFile.id == str(evidence_id),
@@ -33,23 +33,23 @@ def trigger_analysis(
     ).first()
     
     if not evidence:
-        raise HTTPException(status_code=404, detail="Evidence not found")
+        raise HTTPException(status_code=404, detail={"error_code": "EVIDENCE_NOT_FOUND", "message": "Evidence file could not be found."})
         
     SUPPORTED_TYPES = {"EXIF", "ELA", "AI_DETECTION"}
     if analysis_type not in SUPPORTED_TYPES:
-        raise HTTPException(status_code=400, detail="Unsupported analysis type")
+        raise HTTPException(status_code=400, detail={"error_code": "UNSUPPORTED_ANALYSIS", "message": f"Analysis type '{analysis_type}' is not supported."})
 
     if analysis_type == "ELA":
         from app.services.ela import ela_service
         if evidence.mime_type not in ela_service.SUPPORTED_MIME_TYPES:
             raise HTTPException(
                 status_code=400, 
-                detail=f"Unsupported file format for ELA: {evidence.mime_type}"
+                detail={"error_code": "UNSUPPORTED_FORMAT", "message": f"Unsupported file format for ELA: {evidence.mime_type}"}
             )
     elif evidence.mime_type not in analysis_service.SUPPORTED_MIME_TYPES:
         raise HTTPException(
             status_code=400, 
-            detail=f"Unsupported file format for analysis: {evidence.mime_type}"
+            detail={"error_code": "UNSUPPORTED_FORMAT", "message": f"Unsupported file format for analysis: {evidence.mime_type}"}
         )
 
     # Create pending analysis result

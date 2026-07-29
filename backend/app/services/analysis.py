@@ -24,13 +24,35 @@ class AnalysisService:
     ]
 
     def extract_image_metadata(self, file_bytes: bytes) -> Dict[str, Any]:
+        from PIL import Image
+        metadata = {}
+        
+        # 1. Use Pillow to extract embedded info and text chunks (PNG, IPTC, XMP)
+        try:
+            with Image.open(io.BytesIO(file_bytes)) as img:
+                metadata["width"] = str(img.width)
+                metadata["height"] = str(img.height)
+                metadata["dimensions"] = f"{img.width}x{img.height}"
+                metadata["color_space"] = img.mode
+                
+                # Extract all textual info (crucial for PNG text chunks and basic XMP)
+                if img.info:
+                    for k, v in img.info.items():
+                        if isinstance(k, str) and isinstance(v, (str, bytes)):
+                            val_str = v.decode('utf-8', errors='ignore') if isinstance(v, bytes) else str(v)
+                            # Truncate very long XML/XMP strings if necessary, but keep them for search
+                            metadata[f"PIL_{k}"] = val_str
+                            if "software" in k.lower():
+                                metadata["software"] = val_str
+        except Exception:
+            pass
+
+        # 2. Use ExifRead for standard EXIF/TIFF tags
         try:
             tags = exifread.process_file(io.BytesIO(file_bytes), details=False)
         except Exception:
             tags = {}
-        metadata = {}
 
-        # Safe extraction helper
         def get_val(tag_name: str) -> Any:
             if tag_name in tags:
                 val = tags[tag_name].values
@@ -41,11 +63,26 @@ class AnalysisService:
                 return str(val)
             return None
 
-        metadata["camera_make"] = get_val("Image Make")
-        metadata["camera_model"] = get_val("Image Model")
-        metadata["software"] = get_val("Image Software")
+        # Standard Mappings
+        if not metadata.get("camera_make"): metadata["camera_make"] = get_val("Image Make")
+        if not metadata.get("camera_model"): metadata["camera_model"] = get_val("Image Model")
+        
+        software_exif = get_val("Image Software")
+        if software_exif:
+            metadata["software"] = software_exif
+            
+        metadata["lens"] = get_val("EXIF LensModel") or get_val("EXIF LensMake")
         metadata["creation_timestamp"] = get_val("EXIF DateTimeOriginal")
         metadata["modification_timestamp"] = get_val("Image DateTime")
+        
+        # Exposure & Camera Params
+        metadata["iso"] = get_val("EXIF ISOSpeedRatings")
+        metadata["exposure_time"] = get_val("EXIF ExposureTime")
+        metadata["f_number"] = get_val("EXIF FNumber")
+        metadata["flash"] = get_val("EXIF Flash")
+        metadata["white_balance"] = get_val("EXIF WhiteBalance")
+        metadata["focal_length"] = get_val("EXIF FocalLength")
+        metadata["orientation"] = get_val("Image Orientation")
         
         # GPS
         gps_lat = get_val("GPS GPSLatitude")
@@ -60,12 +97,14 @@ class AnalysisService:
                 "longitude_ref": gps_lon_ref
             }
         
-        # Dimensions
-        width = get_val("EXIF ExifImageWidth")
-        height = get_val("EXIF ExifImageLength")
-        if width and height:
-            metadata["dimensions"] = f"{width}x{height}"
-            
+        # Dimensions Fallback from EXIF
+        exif_width = get_val("EXIF ExifImageWidth")
+        exif_height = get_val("EXIF ExifImageLength")
+        if exif_width and exif_height and "dimensions" not in metadata:
+            metadata["dimensions"] = f"{exif_width}x{exif_height}"
+            metadata["width"] = exif_width
+            metadata["height"] = exif_height
+
         return metadata
 
     def extract_pdf_metadata(self, file_bytes: bytes) -> Dict[str, Any]:
@@ -160,21 +199,45 @@ class AnalysisService:
                 if "dimensions" in metadata:
                     metadata["resolution"] = metadata.pop("dimensions")
 
-                # Guarantee all required fields are present
-                required_fields = [
-                    "camera_make", "camera_model", "software", 
-                    "creation_timestamp", "modification_timestamp", 
-                    "gps_coordinates", "resolution", "mime_type", 
-                    "file_size", "sha256_hash", "upload_timestamp"
-                ]
-
-                # Common metadata for EXIF
+                # Technical and Common metadata
                 metadata["mime_type"] = evidence.mime_type
                 metadata["file_size"] = evidence.file_size
                 metadata["sha256_hash"] = evidence.file_hash
-                metadata["upload_timestamp"] = evidence.uploaded_at.isoformat() if evidence.uploaded_at else None
                 
+                # Compute MD5
+                import hashlib
+                metadata["md5_hash"] = hashlib.md5(file_bytes).hexdigest()
+                
+                metadata["upload_timestamp"] = evidence.uploaded_at.isoformat() if evidence.uploaded_at else None
+                metadata["filename"] = evidence.filename
+                metadata["extension"] = evidence.filename.split('.')[-1].upper() if '.' in evidence.filename else "UNKNOWN"
+                metadata["storage_path"] = evidence.storage_path
+                
+                # Generate Forensic Observations
+                observations = []
+                software_lower = str(metadata.get("software", "")).lower()
+                suspicious_software = ["photoshop", "canva", "gimp", "lightroom", "pixelmator", "snapseed"]
+                
+                if any(sw in software_lower for sw in suspicious_software):
+                    observations.append(f"Editing software signature detected: {metadata.get('software')}")
+                    
+                if not metadata.get("creation_timestamp"):
+                    observations.append("Missing original capture timestamp (DateTimeOriginal).")
+                    
+                if not metadata.get("gps_coordinates") and metadata.get("camera_make", "").lower() in ["apple", "samsung", "google"]:
+                    observations.append("Smartphone camera EXIF present, but GPS coordinates are stripped or missing.")
+                    
+                metadata["forensic_observations"] = observations
+
                 # Ensure all required fields exist in the dictionary, then replace None with "Not Available"
+                required_fields = [
+                    "camera_make", "camera_model", "software", "lens",
+                    "creation_timestamp", "modification_timestamp", 
+                    "gps_coordinates", "resolution", "mime_type", 
+                    "file_size", "sha256_hash", "md5_hash", "upload_timestamp",
+                    "iso", "exposure_time", "f_number", "flash", "white_balance", "focal_length", "orientation"
+                ]
+                
                 for field in required_fields:
                     if field not in metadata or metadata[field] is None:
                         metadata[field] = "Not Available"

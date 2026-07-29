@@ -171,7 +171,13 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
 
         {/* Content */}
         <div className="flex-1 p-6 bg-surface-container-lowest overflow-y-auto">
-          {isLoading && !analysis ? (
+          {!analysisId ? (
+            <div className="flex flex-col items-center justify-center py-16">
+               <Loader2 className="w-12 h-12 animate-spin text-primary mb-4" strokeWidth={1.5} />
+               <h3 className="text-lg font-semibold text-on-surface mb-2">Connecting to Forensic Engine...</h3>
+               <p className="text-[13px] text-on-surface-variant">Allocating secure analysis container.</p>
+            </div>
+          ) : isLoading && !analysis ? (
             <div className="flex flex-col items-center justify-center h-64 text-on-surface-variant">
               <Loader2 className="w-8 h-8 animate-spin mb-4 opacity-50" strokeWidth={1.5} />
               <p className="text-[13px] font-medium">Fetching analysis data...</p>

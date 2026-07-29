@@ -7,11 +7,25 @@ export interface ExifResultData {
     software?: string;
     creation_timestamp?: string;
     modification_timestamp?: string;
-    gps_coordinates?: string;
+    gps_coordinates?: any;
     dimensions?: string;
     mime_type?: string;
     file_size?: number;
-    [key: string]: unknown;
+    filename?: string;
+    extension?: string;
+    sha256_hash?: string;
+    md5_hash?: string;
+    upload_timestamp?: string;
+    lens?: string;
+    iso?: string;
+    exposure_time?: string;
+    f_number?: string;
+    flash?: string;
+    white_balance?: string;
+    focal_length?: string;
+    orientation?: string;
+    forensic_observations?: string[];
+    [key: string]: any;
 }
 
 export interface ElaResultData {

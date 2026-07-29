@@ -12,8 +12,8 @@ export const analysisApi = {
     return res.data;
   },
 
-  triggerEla: async (evidenceId: string) => {
-    const res = await apiClient.post<AnalysisResult>(`/evidence/${evidenceId}/analysis/ela`);
+  triggerEla: async (caseId: string, evidenceId: string) => {
+    const res = await apiClient.post<AnalysisResult>(`/cases/${caseId}/evidence/${evidenceId}/analyze?analysis_type=ELA`);
     return res.data;
   },
 
@@ -22,8 +22,8 @@ export const analysisApi = {
     return res.data;
   },
 
-  triggerAiDetection: async (evidenceId: string) => {
-    const res = await apiClient.post<AnalysisResult>(`/evidence/${evidenceId}/analysis/ai-detection`);
+  triggerAiDetection: async (caseId: string, evidenceId: string) => {
+    const res = await apiClient.post<AnalysisResult>(`/cases/${caseId}/evidence/${evidenceId}/analyze?analysis_type=AI_DETECTION`);
     return res.data;
   }
 };

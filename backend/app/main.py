@@ -21,12 +21,35 @@ async def lifespan(app: FastAPI):
     validate_startup()
     yield
 
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+def create_structured_error_handlers(app: FastAPI):
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request, exc):
+        if isinstance(exc.detail, dict) and "error_code" in exc.detail:
+            return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error_code": "HTTP_ERROR", "message": str(exc.detail)}
+        )
+
+    @app.exception_handler(Exception)
+    async def global_exception_handler(request, exc):
+        return JSONResponse(
+            status_code=500,
+            content={"error_code": "INTERNAL_ERROR", "message": "An unexpected error occurred on the server."}
+        )
+
 
 app = FastAPI(
     title=settings.project_name,
     version=settings.version,
     lifespan=lifespan,
 )
+
+create_structured_error_handlers(app)
 
 app.add_middleware(
     CORSMiddleware,

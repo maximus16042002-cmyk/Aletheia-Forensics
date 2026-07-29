@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import { clearAuthStorage, getTokens, setTokens } from "@/features/auth/tokenStorage";
+import { toast } from "sonner";
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? "/api/v1",
@@ -53,6 +54,16 @@ apiClient.interceptors.response.use(
       requestUrl.includes("/auth/login") ||
       requestUrl.includes("/auth/refresh")
     ) {
+      // Global Error Toasts for common faults
+      if (!error.response && error.request) {
+        toast.error("Network Failure", { description: "Could not connect to the forensics subsystem." });
+      } else if (status && status >= 500) {
+        toast.error("System Fault", { description: "The server encountered an unexpected error." });
+      } else if (status === 403) {
+        toast.error("Access Denied", { description: "You do not have clearance for this operation." });
+      } else if (status === 404) {
+        toast.error("Not Found", { description: "The requested resource could not be located." });
+      }
       return Promise.reject(error);
     }
 

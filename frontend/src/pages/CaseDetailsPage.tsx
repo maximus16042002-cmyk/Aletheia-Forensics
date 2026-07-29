@@ -44,7 +44,9 @@ const formatBytes = (bytes: number, decimals = 2) => {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`
 }
 
-function EvidencePreviewImage({ evidenceId }: { evidenceId: string }) {
+import { memo } from "react";
+
+const EvidencePreviewImage = memo(function EvidencePreviewImage({ evidenceId }: { evidenceId: string }) {
   const [hasError, setHasError] = useState(false);
   const queryClient = useQueryClient();
   const { data: url, isLoading, isError } = useQuery({
@@ -52,6 +54,10 @@ function EvidencePreviewImage({ evidenceId }: { evidenceId: string }) {
     queryFn: () => storageApi.getEvidenceUrl(evidenceId),
     staleTime: 50 * 60 * 1000,
   });
+
+  useEffect(() => {
+    setHasError(false);
+  }, [evidenceId, url]);
 
   if (isLoading) {
     return (
@@ -74,8 +80,35 @@ function EvidencePreviewImage({ evidenceId }: { evidenceId: string }) {
     );
   }
 
-  return <img src={url} alt="Evidence preview" className="w-full h-full object-contain" onError={() => setHasError(true)} />;
-}
+  // Adding width=400 transform if Supabase supports it, or at least a responsive img
+  return <img src={url} alt="Evidence preview" className="w-full h-full object-contain" loading="lazy" onError={() => setHasError(true)} />;
+});
+
+// Memoized Evidence List Item to prevent 100+ re-renders when selection changes
+const EvidenceTreeItem = memo(({ 
+  file, 
+  isSelected, 
+  onSelect 
+}: { 
+  file: Evidence; 
+  isSelected: boolean; 
+  onSelect: (file: Evidence) => void 
+}) => {
+  return (
+    <button 
+      onClick={() => onSelect(file)}
+      className={`flex items-center gap-2 p-2 rounded-lg cursor-pointer transition-all w-full text-left relative overflow-hidden group ${isSelected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-white/5 text-on-surface-variant'}`}
+    >
+      {isSelected && <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary rounded-r-full shadow-[0_0_8px_var(--color-primary)]"></div>}
+      {file.mime_type.startsWith('image/') ? (
+        <ImageIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-primary' : 'text-outline group-hover:text-on-surface'}`} />
+      ) : (
+        <FileIcon className={`w-4 h-4 shrink-0 ${isSelected ? 'text-primary' : 'text-outline group-hover:text-on-surface'}`} />
+      )}
+      <span className="font-body-sm text-[12px] truncate flex-1">{file.relative_path || file.original_filename}</span>
+    </button>
+  );
+});
 
 type UploadQueueItem = {
   id: string;
@@ -155,20 +188,25 @@ export function CaseDetailsPage() {
   });
 
   const triggerElaMutation = useMutation({
-    mutationFn: (evidenceId: string) => analysisApi.triggerEla(evidenceId),
+    mutationFn: (evidenceId: string) => analysisApi.triggerEla(id!, evidenceId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["analysis"] });
     }
   });
 
   const triggerAiDetectionMutation = useMutation({
-    mutationFn: (evidenceId: string) => analysisApi.triggerAiDetection(evidenceId),
+    mutationFn: (evidenceId: string) => analysisApi.triggerAiDetection(id!, evidenceId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["analysis"] });
     }
   });
 
   const handleRunAnalysis = async (evidenceId: string, type: AnalysisType) => {
+    // Optimistic UI: Open modal immediately
+    setSelectedAnalysisType(type);
+    setSelectedAnalysisId(undefined); // Modal will show "Connecting..." until ID is returned
+    setIsAnalysisModalOpen(true);
+    
     try {
       let result;
       if (type === "EXIF") {
@@ -180,13 +218,19 @@ export function CaseDetailsPage() {
       }
       
       if (result) {
-        setSelectedAnalysisType(type);
         setSelectedAnalysisId(result.id);
-        setIsAnalysisModalOpen(true);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(`Failed to trigger ${type} analysis:`, err);
-      alert(`Failed to trigger ${type} analysis.`);
+      // Close on failure so they aren't stuck
+      setIsAnalysisModalOpen(false);
+      
+      const backendMessage = err.response?.data?.message || err.response?.data?.detail?.message || err.response?.data?.detail;
+      if (typeof backendMessage === 'string') {
+        alert(`Analysis Error: ${backendMessage}`);
+      } else {
+        alert(`Failed to trigger ${type} analysis.`);
+      }
     }
   };
 
@@ -393,50 +437,48 @@ export function CaseDetailsPage() {
         </div>
       </header>
 
-      {/* ── Workspace Layout ── */}
-      <div className="flex-1 mt-16 p-4 md:p-6 lg:p-8 flex flex-col gap-4 overflow-hidden h-[calc(100vh-64px)] relative z-10">
+        {/* ── Workspace Layout ── */}
+      <div className="flex-1 mt-16 p-2 md:p-4 lg:p-6 flex flex-col gap-4 overflow-x-hidden overflow-y-auto lg:overflow-hidden lg:h-[calc(100vh-64px)] relative z-10">
         
         {/* Top Row: Explorer, Viewer, Inspector */}
-        <div className="flex-1 flex gap-4 min-h-0">
+        <div className="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
           
           {/* 1. Left Sidebar: Evidence Explorer */}
-          <aside className="glass-panel w-72 rounded-xl flex flex-col hidden lg:flex overflow-hidden">
-            <div className="p-4 border-b border-white/5 flex items-center justify-between bg-black/10">
-              <h2 className="font-label-caps text-on-surface-variant tracking-wider">Evidence Tree</h2>
-              <FolderOpen className="w-4 h-4 text-outline" />
+          <aside className="glass-panel w-full lg:w-64 xl:w-72 rounded-xl flex flex-col overflow-hidden border border-white/5 bg-surface-dim/30 shadow-xl shrink-0 lg:h-full max-h-[400px] lg:max-h-none order-2 lg:order-1">
+            <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-black/20">
+              <h2 className="font-label-caps text-on-surface tracking-widest text-[11px] font-bold">Evidence</h2>
+              <span className="text-[10px] font-mono-data text-primary px-1.5 py-0.5 rounded bg-primary/10 border border-primary/20">{evidence?.length ?? 0}</span>
             </div>
             
             <div className="flex-1 overflow-y-auto p-2 scrollbar-hide">
-              <div className="flex items-center gap-2 p-1.5 rounded hover:bg-white/5 text-on-surface mb-1">
-                <FolderOpen className="w-4 h-4 text-primary" />
-                <span className="font-body-sm text-[13px] truncate font-medium">Root</span>
-                <span className="ml-auto text-[10px] font-mono-data text-outline">{evidence?.length ?? 0} items</span>
+              <div className="flex items-center gap-2 p-2 rounded hover:bg-white/5 text-on-surface mb-1 transition-colors group cursor-default">
+                <FolderOpen className="w-4 h-4 text-primary group-hover:text-primary-light transition-colors" />
+                <span className="font-body-sm text-[13px] truncate font-semibold tracking-wide">Root Directory</span>
               </div>
-              <div className="pl-6 flex flex-col gap-0.5">
+              <div className="flex flex-col gap-0.5 pl-3 border-l border-white/10 ml-4 mt-1">
                 {evidence?.map((file: Evidence) => (
-                  <button 
+                  <EvidenceTreeItem
                     key={file.id}
-                    onClick={() => setSelectedEvidenceItem(file)}
-                    className={`flex items-center gap-2 p-1.5 rounded cursor-pointer transition-colors w-full text-left ${selectedEvidenceItem?.id === file.id ? 'bg-primary/10 border-l border-primary/30 text-primary' : 'hover:bg-white/5 text-on-surface-variant'}`}
-                  >
-                    {file.mime_type.startsWith('image/') ? (
-                      <ImageIcon className={`w-4 h-4 ${selectedEvidenceItem?.id === file.id ? 'text-secondary' : 'text-outline'}`} />
-                    ) : (
-                      <FileIcon className={`w-4 h-4 ${selectedEvidenceItem?.id === file.id ? 'text-secondary' : 'text-outline'}`} />
-                    )}
-                    <span className="font-body-sm text-[12px] truncate">{file.relative_path || file.original_filename}</span>
-                  </button>
+                    file={file}
+                    isSelected={selectedEvidenceItem?.id === file.id}
+                    onSelect={setSelectedEvidenceItem}
+                  />
                 ))}
                 {evidence?.length === 0 && (
-                   <div className="p-2 text-outline italic text-[11px]">No evidence found</div>
+                   <div className="p-3 text-outline italic text-[11px] text-center border border-dashed border-white/10 rounded-lg mt-2 mx-1">No evidence found</div>
                 )}
               </div>
+            </div>
+            <div className="p-3 border-t border-white/5 bg-black/20">
+               <Button onClick={() => fileInputRef.current?.click()} variant="outline" className="w-full h-8 text-[11px] border-white/10 hover:bg-white/10 text-on-surface-variant hover:text-on-surface">
+                 <UploadCloud className="w-3.5 h-3.5 mr-2" /> Import Evidence
+               </Button>
             </div>
           </aside>
 
           {/* 2. Center: Main Previewer */}
           <section 
-            className={`glass-panel flex-1 rounded-xl flex flex-col relative overflow-hidden ${isDragging ? 'border-primary/50 bg-primary/5 scale-[1.01] transition-all' : 'transition-all'}`}
+            className={`glass-panel flex-1 rounded-xl flex flex-col relative overflow-hidden border border-white/5 bg-black/40 shadow-2xl min-h-[400px] lg:min-h-0 order-1 lg:order-2 ${isDragging ? 'border-primary/50 bg-primary/5 scale-[1.01] transition-all' : 'transition-all duration-300'}`}
             onDragOver={handleDragOver} 
             onDragLeave={handleDragLeave} 
             onDrop={handleDrop}
@@ -445,38 +487,33 @@ export function CaseDetailsPage() {
             <input type="file" multiple ref={fileInputRef} onChange={handleFileInputChange} className="hidden" />
 
             {/* Preview Toolbar */}
-            <div className="h-12 border-b border-white/5 flex items-center justify-between px-4 bg-black/10 shrink-0">
+            <div className="h-12 border-b border-white/5 flex items-center justify-between px-4 bg-surface-dim/50 shrink-0 backdrop-blur-md">
               <div className="flex items-center gap-3">
                 {selectedEvidenceItem ? (
                   <>
-                    <span className="font-mono-data text-primary text-[13px]">{selectedEvidenceItem.original_filename}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 tracking-wider">SELECTED</span>
+                    <FileIcon className="w-4 h-4 text-primary" />
+                    <span className="font-body-sm font-medium text-on-surface text-[13px]">{selectedEvidenceItem.original_filename}</span>
+                    <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-primary/20 text-primary tracking-wider uppercase border border-primary/20">Active</span>
                   </>
                 ) : (
-                  <span className="font-mono-data text-outline text-[13px]">No file selected</span>
+                  <span className="font-body-sm text-outline text-[13px] flex items-center gap-2"><ScanLine className="w-4 h-4" /> Ready for inspection</span>
                 )}
-              </div>
-              
-              <div className="flex items-center gap-2">
-                 <button onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 rounded text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-on-surface border border-white/5 flex items-center gap-1.5 transition-colors">
-                   <UploadCloud className="w-3.5 h-3.5" /> Upload Evidence
-                 </button>
               </div>
             </div>
 
             {/* Upload Queue Overlay */}
             {uploadQueue.length > 0 && (
-              <div className="absolute top-12 left-0 right-0 p-4 bg-surface-container-highest/90 backdrop-blur-xl border-b border-white/10 z-20 flex flex-col gap-2 max-h-48 overflow-y-auto">
+              <div className="absolute top-12 left-0 right-0 p-4 bg-surface-container-highest/95 backdrop-blur-xl border-b border-white/10 z-20 flex flex-col gap-2 max-h-48 overflow-y-auto shadow-xl">
                 {uploadQueue.map(item => (
-                  <div key={item.id} className="p-2 bg-black/20 border border-white/5 rounded-lg flex items-center gap-3">
-                    {item.status === 'success' ? <CheckCircle className="w-4 h-4 text-emerald-400" /> :
-                     item.status === 'error' ? <XCircle className="w-4 h-4 text-error" /> :
-                     item.status === 'duplicate' ? <AlertTriangle className="w-4 h-4 text-amber-400" /> :
-                     <Loader2 className="w-4 h-4 text-primary animate-spin" />}
+                  <div key={item.id} className="p-3 bg-black/40 border border-white/5 rounded-lg flex items-center gap-3">
+                    {item.status === 'success' ? <CheckCircle className="w-5 h-5 text-emerald-400" /> :
+                     item.status === 'error' ? <XCircle className="w-5 h-5 text-error" /> :
+                     item.status === 'duplicate' ? <AlertTriangle className="w-5 h-5 text-amber-400" /> :
+                     <Loader2 className="w-5 h-5 text-primary animate-spin" />}
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-medium text-on-surface truncate">{item.file.name}</p>
-                      {item.status === 'uploading' && <div className="h-1 bg-white/10 rounded-full overflow-hidden mt-1"><div className="h-full bg-primary transition-all duration-300" style={{width: `${item.progress}%`}}></div></div>}
-                      {item.error && <p className="text-[10px] text-error mt-0.5">{item.error}</p>}
+                      <p className="text-[13px] font-medium text-on-surface truncate">{item.file.name}</p>
+                      {item.status === 'uploading' && <div className="h-1.5 bg-white/10 rounded-full overflow-hidden mt-2"><div className="h-full bg-primary transition-all duration-300" style={{width: `${item.progress}%`}}></div></div>}
+                      {item.error && <p className="text-[11px] text-error mt-1">{item.error}</p>}
                     </div>
                   </div>
                 ))}
@@ -484,122 +521,137 @@ export function CaseDetailsPage() {
             )}
 
             {/* Canvas Area */}
-            <div className="flex-1 bg-surface-container-lowest relative flex items-center justify-center p-8 overflow-hidden">
+            <div className="flex-1 relative flex items-center justify-center p-4 lg:p-8 overflow-hidden bg-[#050505]" style={{ backgroundImage: 'radial-gradient(circle at center, #1a1a1a 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
               {selectedEvidenceItem ? (
                  selectedEvidenceItem.mime_type.startsWith("image/") ? (
                    <div 
-                     className="relative max-w-full max-h-full flex items-center justify-center border border-white/10 shadow-2xl rounded-sm overflow-hidden group cursor-zoom-in"
+                     className="relative max-w-full max-h-full flex items-center justify-center border border-white/10 shadow-2xl rounded-lg overflow-hidden group cursor-zoom-in bg-black"
                      onClick={() => setIsPreviewOpen(true)}
                    >
                      <EvidencePreviewImage evidenceId={selectedEvidenceItem.id} />
-                     <div className="absolute inset-0 pointer-events-none opacity-20 border border-primary/50">
-                        <div className="absolute top-1/2 left-0 w-full h-[1px] bg-primary/30"></div>
-                        <div className="absolute left-1/2 top-0 h-full w-[1px] bg-primary/30"></div>
-                     </div>
+                     <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity bg-black/10"></div>
                    </div>
                  ) : (
-                   <div className="flex flex-col items-center justify-center text-outline">
-                     <FileIcon className="w-16 h-16 opacity-50 mb-4" />
-                     <p className="font-body-sm text-[13px]">Preview not available for this file type.</p>
+                   <div className="flex flex-col items-center justify-center text-outline bg-surface-dim/30 p-12 rounded-2xl border border-white/5 shadow-inner">
+                     <FileIcon className="w-16 h-16 opacity-30 mb-4" />
+                     <p className="font-body-sm text-[13px] text-on-surface-variant">Preview not available for this file type.</p>
+                     <p className="font-mono-data text-[10px] mt-2 opacity-50">{selectedEvidenceItem.mime_type}</p>
                    </div>
                  )
               ) : (
-                <div className="flex flex-col items-center justify-center text-on-surface-variant w-full max-w-md mx-auto relative group">
-                  <div className="absolute inset-0 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-colors duration-500"></div>
-                  <div className="relative mb-6 p-6 rounded-full bg-surface-container-highest border border-white/5 shadow-inner flex items-center justify-center">
-                    <ScanLine className="w-12 h-12 text-primary opacity-80" />
-                    <div className="absolute inset-0 rounded-full border border-primary/20 animate-ping opacity-20"></div>
+                <div className="flex flex-col items-center justify-center text-on-surface-variant w-full max-w-md mx-auto relative group z-10">
+                  <div className="absolute inset-0 bg-primary/5 rounded-full blur-[100px] group-hover:bg-primary/10 transition-colors duration-1000"></div>
+                  <div className="relative mb-8 p-8 rounded-full bg-surface-dim/50 border border-white/5 shadow-2xl flex items-center justify-center backdrop-blur-sm">
+                    <ImageIcon className="w-16 h-16 text-primary opacity-60" />
+                    <div className="absolute inset-0 rounded-full border border-primary/10 animate-[ping_3s_cubic-bezier(0,0,0.2,1)_infinite] opacity-20"></div>
                   </div>
-                  <h3 className="font-title-lg font-bold text-on-surface mb-2 tracking-wide">Awaiting Data</h3>
-                  <p className="font-body-sm text-center text-on-surface-variant/80 mb-6 leading-relaxed">
-                    Select an evidence file from the explorer or drag and drop new files to begin forensic analysis.
+                  <h3 className="font-title-lg font-bold text-on-surface mb-3 tracking-wide">Investigation Workspace</h3>
+                  <p className="font-body-sm text-center text-on-surface-variant/80 mb-8 leading-relaxed max-w-sm">
+                    Select an evidence artifact from the explorer or drag & drop files here to begin forensic analysis.
                   </p>
-                  <Button onClick={() => fileInputRef.current?.click()} className="bg-primary/10 text-primary hover:bg-primary/20 border border-primary/30">
-                    <UploadCloud className="w-4 h-4 mr-2" />
-                    Upload Evidence
-                  </Button>
                 </div>
               )}
             </div>
           </section>
 
           {/* 3. Right Sidebar: Metadata Inspector */}
-          <aside className="glass-panel w-80 rounded-xl flex flex-col hidden xl:flex overflow-hidden">
-            <div className="p-4 border-b border-white/5 bg-black/10">
-              <h2 className="font-label-caps text-on-surface-variant flex items-center gap-2">
-                Inspector
-              </h2>
+          <aside className="glass-panel w-full lg:w-80 xl:w-96 rounded-xl flex flex-col overflow-hidden border border-white/5 bg-surface-dim/30 shadow-xl shrink-0 lg:h-full max-h-[600px] lg:max-h-none order-3">
+            <div className="px-4 py-3 border-b border-white/5 bg-black/20 flex items-center justify-between">
+              <h2 className="font-label-caps text-on-surface tracking-widest text-[11px] font-bold">Inspector</h2>
             </div>
             
             <div className="flex-1 overflow-y-auto scrollbar-hide">
               {selectedEvidenceItem ? (
-                <>
+                <div className="flex flex-col gap-1 p-2">
                   {/* File Info */}
-                  <div className="p-4 border-b border-white/5">
-                    <div className="text-[10px] font-bold text-outline uppercase tracking-wider mb-3">File Signatures</div>
-                    <div className="grid grid-cols-3 gap-x-2 gap-y-1.5 mb-2">
-                      <div className="col-span-1 font-mono-data text-[11px] text-on-surface-variant">Size</div>
-                      <div className="col-span-2 font-mono-data text-[11px] text-on-surface text-right">{formatBytes(selectedEvidenceItem.file_size)}</div>
+                  <div className="bg-black/20 p-4 rounded-lg border border-white/5">
+                    <div className="text-[10px] font-bold text-primary uppercase tracking-widest mb-3 flex items-center gap-2">
+                      <FileText className="w-3 h-3" /> Properties
                     </div>
-                    <div className="grid grid-cols-3 gap-x-2 gap-y-1.5 mb-2">
-                      <div className="col-span-1 font-mono-data text-[11px] text-on-surface-variant">MIME</div>
-                      <div className="col-span-2 font-mono-data text-[11px] text-on-surface text-right">{selectedEvidenceItem.mime_type}</div>
+                    <div className="flex flex-col gap-2">
+                      <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                        <span className="font-mono-data text-[11px] text-outline">Size</span>
+                        <span className="font-mono-data text-[11px] text-on-surface font-medium">{formatBytes(selectedEvidenceItem.file_size)}</span>
+                      </div>
+                      <div className="flex justify-between items-center border-b border-white/5 pb-2">
+                        <span className="font-mono-data text-[11px] text-outline">Type</span>
+                        <span className="font-mono-data text-[11px] text-on-surface font-medium">{selectedEvidenceItem.mime_type}</span>
+                      </div>
+                      <div className="flex justify-between items-center pb-1">
+                        <span className="font-mono-data text-[11px] text-outline">Added</span>
+                        <span className="font-mono-data text-[11px] text-on-surface font-medium">{format(new Date(selectedEvidenceItem.uploaded_at), "MMM d, yyyy HH:mm")}</span>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-x-2 gap-y-1.5 mb-2">
-                      <div className="col-span-1 font-mono-data text-[11px] text-on-surface-variant">Acquired</div>
-                      <div className="col-span-2 font-mono-data text-[11px] text-on-surface text-right">{format(new Date(selectedEvidenceItem.uploaded_at), "MMM d, HH:mm")}</div>
-                    </div>
-                    <div className="mt-3 p-2 bg-black/30 rounded border border-white/5">
-                      <div className="font-mono-data text-[10px] text-primary mb-1">SHA-256 Hash</div>
-                      <div className="font-mono-data text-[10px] text-on-surface break-all select-all leading-tight">{selectedEvidenceItem.file_hash}</div>
+                    <div className="mt-4 p-2.5 bg-black/40 rounded-md border border-white/5 relative group">
+                      <div className="font-label-caps text-[9px] text-outline mb-1">SHA-256 Checksum</div>
+                      <div className="font-mono-data text-[10px] text-primary break-all select-all leading-relaxed">{selectedEvidenceItem.file_hash}</div>
                     </div>
                   </div>
 
                   {/* Analysis Tools */}
-                  <div className="p-4 border-b border-white/5 bg-surface-container/20">
-                    <div className="text-[10px] font-bold text-outline uppercase tracking-wider mb-3">Analysis Tools</div>
+                  <div className="bg-black/20 p-4 rounded-lg border border-white/5 mt-1">
+                    <div className="text-[10px] font-bold text-secondary uppercase tracking-widest mb-3 flex items-center gap-2">
+                      <Cpu className="w-3 h-3" /> Analysis Modules
+                    </div>
                     <div className="flex flex-col gap-2">
                       <button 
                         onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "EXIF")}
                         disabled={triggerExifMutation.isPending}
-                        className="group w-full flex items-center justify-between p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
                       >
-                        <div className="flex items-center gap-2">
-                          <Search className="w-4 h-4 text-primary" />
-                          <span className="font-body-sm text-[12px] font-medium text-on-surface group-hover:text-primary transition-colors">Extract Metadata</span>
+                        <div className="flex items-center gap-3">
+                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-primary/10 transition-colors">
+                            <Search className="w-4 h-4 text-on-surface group-hover:text-primary transition-colors" />
+                          </div>
+                          <div className="flex flex-col items-start">
+                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">EXIF Metadata</span>
+                            <span className="font-body-sm text-[10px] text-outline">Extract image properties</span>
+                          </div>
                         </div>
-                        {triggerExifMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />}
+                        {triggerExifMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                       </button>
 
                       <button 
                         onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "ELA")}
                         disabled={triggerElaMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
-                        className="group w-full flex items-center justify-between p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
                       >
-                        <div className="flex items-center gap-2">
-                          <ScanLine className="w-4 h-4 text-secondary" />
-                          <span className="font-body-sm text-[12px] font-medium text-on-surface group-hover:text-secondary transition-colors">Error Level Analysis</span>
+                        <div className="flex items-center gap-3">
+                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-secondary/10 transition-colors">
+                            <ScanLine className="w-4 h-4 text-on-surface group-hover:text-secondary transition-colors" />
+                          </div>
+                          <div className="flex flex-col items-start">
+                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">Error Level Analysis</span>
+                            <span className="font-body-sm text-[10px] text-outline">Detect image tampering</span>
+                          </div>
                         </div>
-                        {triggerElaMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-secondary" />}
+                        {triggerElaMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-secondary" />}
                       </button>
 
                       <button 
                         onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "AI_DETECTION")}
                         disabled={triggerAiDetectionMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
-                        className="group w-full flex items-center justify-between p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
                       >
-                        <div className="flex items-center gap-2">
-                          <Cpu className="w-4 h-4 text-tertiary" />
-                          <span className="font-body-sm text-[12px] font-medium text-on-surface group-hover:text-tertiary transition-colors">AI Authenticity</span>
+                        <div className="flex items-center gap-3">
+                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-tertiary/10 transition-colors">
+                            <Cpu className="w-4 h-4 text-on-surface group-hover:text-tertiary transition-colors" />
+                          </div>
+                          <div className="flex flex-col items-start">
+                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">AI Authenticity</span>
+                            <span className="font-body-sm text-[10px] text-outline">Detect generative AI</span>
+                          </div>
                         </div>
-                        {triggerAiDetectionMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-tertiary" />}
+                        {triggerAiDetectionMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-tertiary" />}
                       </button>
                     </div>
                   </div>
 
                   {/* History */}
-                  <div className="p-4 flex-1">
-                    <div className="text-[10px] font-bold text-outline uppercase tracking-wider mb-3">Analysis History</div>
+                  <div className="bg-black/20 p-4 rounded-lg border border-white/5 flex-1 mt-1">
+                    <div className="text-[10px] font-bold text-outline uppercase tracking-widest mb-3 flex items-center gap-2">
+                      <history className="w-3 h-3" /> History
+                    </div>
                     <AnalysisHistory
                       caseId={id!}
                       evidenceId={selectedEvidenceItem.id}
@@ -610,7 +662,7 @@ export function CaseDetailsPage() {
                       }}
                     />
                   </div>
-                </>
+                </div>
               ) : (
                 <div className="p-4">
                   <ChainOfCustodyTimeline caseId={id!} />

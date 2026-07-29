@@ -7,11 +7,15 @@ import { AppProviders } from "@/app/AppProviders";
 import { router } from "@/routes/router";
 import "@/index.css";
 
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AppProviders queryClient={queryClient}>
-      <RouterProvider router={router} />
-    </AppProviders>
+    <ErrorBoundary>
+      <AppProviders queryClient={queryClient}>
+        <RouterProvider router={router} />
+      </AppProviders>
+    </ErrorBoundary>
   </StrictMode>,
 );
 

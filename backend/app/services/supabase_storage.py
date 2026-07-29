@@ -18,10 +18,6 @@ class SupabaseStorageService:
         return file_path.lstrip("/")
 
     async def upload_file(self, file_path: str, file_bytes: bytes, mime_type: str) -> str:
-        print(f"[DEBUG STORAGE UPLOAD] Starting upload for: {file_path}")
-        print(f"[DEBUG STORAGE UPLOAD] Bucket URL: {self.url}")
-        print(f"[DEBUG STORAGE UPLOAD] Target Full URL: {self.url}/{file_path}")
-        
         if not settings.supabase_service_role_key:
             return file_path
 
@@ -31,9 +27,6 @@ class SupabaseStorageService:
                 content=file_bytes,
                 headers={**self.headers, "Content-Type": mime_type},
             )
-            
-            print(f"[DEBUG STORAGE UPLOAD] Response status: {res.status_code}")
-            print(f"[DEBUG STORAGE UPLOAD] Response body: {res.text}")
             
             if res.status_code not in (200, 201):
                 try:
@@ -68,10 +61,6 @@ class SupabaseStorageService:
             return True
 
     async def download_file(self, file_path: str) -> bytes:
-        print(f"[DEBUG STORAGE DOWNLOAD] Starting download for: {file_path}")
-        print(f"[DEBUG STORAGE DOWNLOAD] Bucket URL: {self.url}")
-        print(f"[DEBUG STORAGE DOWNLOAD] Target Full URL: {self.url}/{file_path}")
-        
         if not settings.supabase_service_role_key:
             raise HTTPException(status_code=500, detail="Storage not configured for download")
             
@@ -80,9 +69,6 @@ class SupabaseStorageService:
                 f"{self.url}/{self._object_path(file_path)}",
                 headers=self.headers,
             )
-            
-            print(f"[DEBUG STORAGE DOWNLOAD] Response status: {res.status_code}")
-            print(f"[DEBUG STORAGE DOWNLOAD] Response body: {res.text[:200]}")
             
             if res.status_code != 200:
                 raise HTTPException(status_code=500, detail=f"Storage download failed: {res.text}")

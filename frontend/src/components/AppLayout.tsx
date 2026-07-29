@@ -57,14 +57,14 @@ export function AppLayout() {
           </button>
           
           <Link 
-            to="/audit-logs" 
+            to="/admin/audit-logs" 
             className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ease-in-out ${
-              isActive("/audit-logs") 
+              isActive("/admin/audit-logs") 
                 ? "text-[#00dbe9] border-r-2 border-[#00dbe9] bg-[#dbfcff]/5" 
                 : "text-[#b9cacb] hover:text-[#e5e2e1] hover:bg-[#353534]/30"
             }`}
           >
-            <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: isActive("/audit-logs") ? "'FILL' 1" : "'FILL' 0" }}>history</span>
+            <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: isActive("/admin/audit-logs") ? "'FILL' 1" : "'FILL' 0" }}>history</span>
             <span className="font-['Space_Mono'] text-[10px] font-bold tracking-[0.1em] uppercase">Timeline</span>
           </Link>
           

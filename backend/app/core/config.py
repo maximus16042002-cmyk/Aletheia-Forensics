@@ -102,4 +102,3 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
-print(f"DEBUG CONFIG: {settings.database_url}")
