@@ -29,8 +29,7 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     
     t_start = time.time()
     
-    # Force DB connection acquisition
-    db.execute(text("SELECT 1"))
+    # DB connection is acquired lazily
     t_db = time.time()
     
     user = get_user_by_email(db, payload.email)
