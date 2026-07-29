@@ -23,25 +23,43 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/login", response_model=AuthResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
-    try:
-        user = authenticate_user(db, payload.email, payload.password)
-    except InvalidCredentialsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password.",
-        ) from exc
-    except InactiveUserError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="User account is inactive.",
-        ) from exc
-
+    import time
+    from sqlalchemy import text
+    from app.services.auth import get_user_by_email, verify_password
+    
+    t_start = time.time()
+    
+    # Force DB connection acquisition
+    db.execute(text("SELECT 1"))
+    t_db = time.time()
+    
+    user = get_user_by_email(db, payload.email)
+    t_lookup = time.time()
+    
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
+        
+    is_valid = verify_password(payload.password, user.password_hash)
+    t_verify = time.time()
+    
+    if not is_valid:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User account is inactive.")
+        
     access_token, refresh_token = create_token_pair(user)
-    return AuthResponse(
+    t_jwt = time.time()
+    
+    resp = AuthResponse(
         access_token=access_token,
         refresh_token=refresh_token,
         user=UserRead.model_validate(user),
     )
+    t_resp = time.time()
+    
+    print(f"PROFILE_LOGIN: DB_Acquire={(t_db - t_start)*1000:.2f}ms | Lookup={(t_lookup - t_db)*1000:.2f}ms | Verify={(t_verify - t_lookup)*1000:.2f}ms | JWT={(t_jwt - t_verify)*1000:.2f}ms | Total={(t_resp - t_start)*1000:.2f}ms", flush=True)
+    
+    return resp
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
