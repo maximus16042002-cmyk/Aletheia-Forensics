@@ -80,6 +80,8 @@ class Settings(BaseSettings):
                     # 2. Fix IPv4 deprecation by switching port 5432 to 6543 (connection pooler)
                     if url.host == "db.yypalitmberjtjhcyyif.supabase.co":
                         url = url.set(host="aws-1-ap-south-1.pooler.supabase.com", port=6543)
+                        if url.username == "postgres":
+                            url = url.set(username="postgres.yypalitmberjtjhcyyif")
                     elif url.port == 5432:
                         url = url.set(port=6543)
                         
