@@ -52,6 +52,15 @@ def trigger_analysis(
             detail={"error_code": "UNSUPPORTED_FORMAT", "message": f"Unsupported file format for analysis: {evidence.mime_type}"}
         )
 
+    # Check for duplicate analysis
+    existing_analysis = db.query(AnalysisResult).filter(
+        AnalysisResult.evidence_id == str(evidence.id),
+        AnalysisResult.analysis_type == analysis_type
+    ).order_by(AnalysisResult.created_at.desc()).first()
+    
+    if existing_analysis and existing_analysis.status in ["PENDING", "PROCESSING", "COMPLETED"]:
+        return existing_analysis
+
     # Create pending analysis result
     analysis = AnalysisResult(
         evidence_id=str(evidence.id),
@@ -59,8 +68,13 @@ def trigger_analysis(
         status="PENDING"
     )
     db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
+    try:
+        db.commit()
+        db.refresh(analysis)
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail={"error_code": "DB_ERROR", "message": f"Failed to create analysis: {str(e)}"})
+
     
     chain_of_custody_service.record_event(
         db=db,

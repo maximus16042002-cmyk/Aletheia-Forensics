@@ -226,11 +226,9 @@ export function CaseDetailsPage() {
       setIsAnalysisModalOpen(false);
       
       const backendMessage = err.response?.data?.message || err.response?.data?.detail?.message || err.response?.data?.detail;
-      if (typeof backendMessage === 'string') {
-        alert(`Analysis Error: ${backendMessage}`);
-      } else {
-        alert(`Failed to trigger ${type} analysis.`);
-      }
+      const finalMessage = typeof backendMessage === 'string' ? backendMessage : 
+                         (backendMessage ? JSON.stringify(backendMessage) : `Failed to trigger ${type} analysis.`);
+      toast.error("Analysis Error", { description: finalMessage });
     }
   };
 

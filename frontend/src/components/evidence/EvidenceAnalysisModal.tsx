@@ -32,7 +32,9 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
         return null;
       } else if (analysisType === "ELA" || analysisType === "AI_DETECTION") {
         if (!analysisId) return null;
-        return await analysisApi.getElaAnalysis(analysisId); // This endpoint works for any analysis by ID
+        // Since we are polling for a specific analysis, we fetch all for this evidence and find the matching one
+        const results = await analysisApi.getElaAnalysis(caseId, evidenceId); 
+        return results.find(r => r.id === analysisId) || null;
       }
     },
     enabled: isOpen && !!analysisId,

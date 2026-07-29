@@ -17,8 +17,8 @@ export const analysisApi = {
     return res.data;
   },
 
-  getElaAnalysis: async (analysisId: string) => {
-    const res = await apiClient.get<AnalysisResult>(`/evidence/analysis/${analysisId}`);
+  getElaAnalysis: async (caseId: string, evidenceId: string) => {
+    const res = await apiClient.get<AnalysisResult[]>(`/cases/${caseId}/evidence/${evidenceId}/analysis`);
     return res.data;
   },
 
