@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/v1/(.*)",
-      "destination": "https://aletheia-backend.onrender.com/api/v1/$1"
+      "destination": "https://aletheia-forensics-production.up.railway.app/api/v1/$1"
     },
     {
       "source": "/(.*)",
