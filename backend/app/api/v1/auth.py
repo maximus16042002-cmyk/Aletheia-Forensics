@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_user, require_roles
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
+def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)) -> AuthResponse:
     import time
     from sqlalchemy import text
     from app.services.auth import get_user_by_email, verify_password
@@ -57,7 +57,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     )
     t_resp = time.time()
     
-    print(f"PROFILE_LOGIN: DB_Acquire={(t_db - t_start)*1000:.2f}ms | Lookup={(t_lookup - t_db)*1000:.2f}ms | Verify={(t_verify - t_lookup)*1000:.2f}ms | JWT={(t_jwt - t_verify)*1000:.2f}ms | Total={(t_resp - t_start)*1000:.2f}ms", flush=True)
+    timing_str = f"DB_Acquire={(t_db - t_start)*1000:.2f}ms | Lookup={(t_lookup - t_db)*1000:.2f}ms | Verify={(t_verify - t_lookup)*1000:.2f}ms | JWT={(t_jwt - t_verify)*1000:.2f}ms | Total={(t_resp - t_start)*1000:.2f}ms"
+    print(f"PROFILE_LOGIN: {timing_str}", flush=True)
+    
+    # Return timings in HTTP header so I can read it without Railway logs
+    response.headers["X-Profile-Timings"] = timing_str
     
     return resp
 
