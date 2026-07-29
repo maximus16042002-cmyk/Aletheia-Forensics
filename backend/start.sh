@@ -1,13 +1,6 @@
 #!/usr/bin/env sh
 
-export APP_MODE="supabase"
-export DATABASE_URL="postgresql+psycopg://postgres.yypalitmberjtjhcyyif:Bently31%242006@aws-1-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require"
-export SUPABASE_PROJECT_URL="https://yypalitmberjtjhcyyif.supabase.co"
-export SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5cGFsaXRtYmVyanRqaGN5eWlmIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MzYxODc1NywiZXhwIjoyMDk5MTk0NzU3fQ.sevbs9wrAL8ZxZYjJjB9Asb-6NvOkUH9l9W9f8cJ_yg"
-export SUPABASE_STORAGE_ENABLED="false"
-export SUPABASE_STORAGE_BUCKET="forensics"
-export JWT_SECRET_KEY="change-me-in-production"
-export CORS_ORIGINS="https://aletheia-forensics.vercel.app"
+
 
 run_app() {
     echo "Starting backend initialization..."
