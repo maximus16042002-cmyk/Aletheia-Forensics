@@ -78,7 +78,9 @@ class Settings(BaseSettings):
                         url = url.set(query=query)
                         
                     # 2. Fix IPv4 deprecation by switching port 5432 to 6543 (connection pooler)
-                    if url.port == 5432:
+                    if url.host == "db.yypalitmberjtjhcyyif.supabase.co":
+                        url = url.set(host="aws-1-ap-south-1.pooler.supabase.com", port=6543)
+                    elif url.port == 5432:
                         url = url.set(port=6543)
                         
                 # render_as_string() safely URL-encodes the password if it contains special characters
