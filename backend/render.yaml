@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: aletheia-backend
+    env: docker
+    region: oregon
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: APP_MODE
+        value: supabase
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_PROJECT_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_ENABLED
+        value: "true"
+      - key: SUPABASE_STORAGE_BUCKET
+        value: "forensics"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false

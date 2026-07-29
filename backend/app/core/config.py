@@ -32,17 +32,27 @@ class Settings(BaseSettings):
     default_admin_email: str = "admin@aletheia.ai"
     default_admin_password: str = "Admin123!"
 
-    cors_origins: list[str | AnyHttpUrl] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://frontend:5173",
-    ]
+    cors_origins: list[str] = Field(
+        default=[
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://frontend:5173",
+        ]
+    )
 
     ela_jpeg_quality: int = 95
 
     @property
     def is_database_configured(self) -> bool:
         return "<project-ref>" not in self.database_url and "<password>" not in self.database_url
+
+    @model_validator(mode="before")
+    @classmethod
+    def assemble_cors_origins(cls, data: dict) -> dict:
+        if isinstance(data.get("cors_origins"), str):
+            origins = [item.strip() for item in data["cors_origins"].split(",") if item.strip()]
+            data["cors_origins"] = origins
+        return data
 
     @model_validator(mode="after")
     def replace_postgres_scheme(self) -> "Settings":

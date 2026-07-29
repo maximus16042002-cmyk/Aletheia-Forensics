@@ -50,3 +50,7 @@ app.include_router(audit_logs_router, prefix=f"{settings.api_v1_prefix}/audit-lo
 @app.get("/")
 def root() -> dict[str, str]:
     return {"service": settings.project_name, "status": "ok"}
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "aletheia-backend", "version": settings.version}
