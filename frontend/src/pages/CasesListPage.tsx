@@ -14,7 +14,9 @@ function CaseCard({ c, onClick }: { c: Case; onClick: () => void }) {
     evidence_count: 0,
     has_metadata: false,
     has_ela: false,
+    has_copy_move: false,
     has_ai: false,
+    has_fusion: false,
     is_manipulated: false,
     is_verified: false
   };
@@ -78,12 +80,26 @@ function CaseCard({ c, onClick }: { c: Case; onClick: () => void }) {
             </div>
             <span className={`font-['Space_Mono'] text-[8px] ${meta.has_ela && isError ? 'text-[#ff453a] font-bold' : 'text-[#b9cacb]'}`}>ELA</span>
           </div>
+
+          <div className="flex flex-col items-center gap-1 z-10 relative">
+            <div className={`w-6 h-6 rounded border flex items-center justify-center ${meta.has_copy_move && isError ? 'bg-[#ff453a]/20 border-[#ff453a] text-[#ff453a] shadow-[0_0_8px_rgba(255,69,58,0.3)]' : meta.has_copy_move ? 'bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]' : 'bg-[#131313] border-[#3b494b]/50 text-[#b9cacb]'}`}>
+              <span className="material-symbols-outlined text-[14px]">content_copy</span>
+            </div>
+            <span className={`font-['Space_Mono'] text-[8px] ${meta.has_copy_move && isError ? 'text-[#ff453a] font-bold' : 'text-[#b9cacb]'}`}>CLON</span>
+          </div>
           
           <div className="flex flex-col items-center gap-1 z-10 relative">
              <div className={`w-6 h-6 rounded border flex items-center justify-center ${meta.has_ai && isError ? 'bg-[#ff453a]/20 border-[#ff453a] text-[#ff453a] shadow-[0_0_8px_rgba(255,69,58,0.3)]' : meta.has_ai ? 'bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]' : 'bg-[#131313] border-[#3b494b]/50 text-[#b9cacb]'}`}>
               <span className="material-symbols-outlined text-[14px]">smart_toy</span>
             </div>
             <span className="font-['Space_Mono'] text-[8px] text-[#b9cacb]">AI</span>
+          </div>
+
+          <div className="flex flex-col items-center gap-1 z-10 relative">
+            <div className={`w-6 h-6 rounded border flex items-center justify-center ${meta.has_fusion && isError ? 'bg-[#ff453a]/20 border-[#ff453a] text-[#ff453a] shadow-[0_0_8px_rgba(255,69,58,0.3)]' : meta.has_fusion ? 'bg-[#00dbe9]/20 border-[#00dbe9] text-[#00dbe9]' : 'bg-[#131313] border-[#3b494b]/50 text-[#b9cacb]'}`}>
+              <span className="material-symbols-outlined text-[14px]">shield</span>
+            </div>
+            <span className={`font-['Space_Mono'] text-[8px] ${meta.has_fusion ? 'text-[#00dbe9] font-bold' : 'text-[#b9cacb]'}`}>FUSN</span>
           </div>
           
           <div className="flex flex-col items-center gap-1 z-10 relative">

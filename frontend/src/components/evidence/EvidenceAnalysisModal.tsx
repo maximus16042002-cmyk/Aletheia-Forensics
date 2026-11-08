@@ -4,10 +4,19 @@ import { Loader2, RefreshCw, Image as ImageIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { analysisApi } from "../../api/analysis";
 import { storageApi } from "../../api/storage";
-import { AnalysisType, ExifResultData, ElaResultData, AiDetectionResultData } from "../../types/analysis";
+import { 
+  AnalysisType, 
+  ExifResultData, 
+  ElaResultData, 
+  AiDetectionResultData, 
+  CopyMoveResultData, 
+  FusionResultData 
+} from "../../types/analysis";
 import { ExifViewer } from "./ExifViewer";
 import { ElaViewer } from "./ElaViewer";
 import { AiDetectionViewer } from "./AiDetectionViewer";
+import { CopyMoveViewer } from "./CopyMoveViewer";
+import { FusionViewer } from "./FusionViewer";
 
 interface EvidenceAnalysisModalProps {
   isOpen: boolean;
@@ -22,20 +31,14 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
   const analysisId = initialAnalysisId;
   const [originalImageUrl, setOriginalImageUrl] = useState<string | null>(null);
   const [elaImageUrl, setElaImageUrl] = useState<string | null>(null);
+  const [copyMoveImageUrl, setCopyMoveImageUrl] = useState<string | null>(null);
 
   const { data: analysis, isLoading, error, refetch } = useQuery({
     queryKey: ["analysis", evidenceId, analysisType, analysisId],
     queryFn: async () => {
-      if (analysisType === "EXIF") {
-        const results = await analysisApi.getExifAnalysis(caseId, evidenceId);
-        if (analysisId) return results.find(r => r.id === analysisId) || null;
-        return null;
-      } else if (analysisType === "ELA" || analysisType === "AI_DETECTION") {
-        if (!analysisId) return null;
-        // Since we are polling for a specific analysis, we fetch all for this evidence and find the matching one
-        const results = await analysisApi.getElaAnalysis(caseId, evidenceId); 
-        return results.find(r => r.id === analysisId) || null;
-      }
+      const results = await analysisApi.getAnalyses(caseId, evidenceId);
+      if (analysisId) return results.find(r => r.id === analysisId) || null;
+      return results.find(r => r.analysis_type === analysisType) || null;
     },
     enabled: isOpen && !!analysisId,
     refetchInterval: (query) => {
@@ -57,6 +60,19 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
     "Generating heatmap...",
     "Computing anomaly score...",
     "Finalizing forensic assessment..."
+  ] : analysisType === "COPY_MOVE" ? [
+    "Downloading evidence...",
+    "Extracting ORB keypoints & descriptors...",
+    "Computing spatial vector displacements...",
+    "Clustering translation shift vectors...",
+    "Generating cloned region overlays...",
+    "Finalizing forensic assessment..."
+  ] : analysisType === "FUSION" ? [
+    "Gathering multi-modal evidence signals...",
+    "Normalizing EXIF, ELA, and Copy-Move indices...",
+    "Evaluating synthetic AI generation heuristics...",
+    "Executing calibrated fusion model...",
+    "Finalizing judicial authenticity verdict..."
   ] : analysisType === "AI_DETECTION" ? [
     "Downloading evidence...",
     "Extracting binary metadata...",
@@ -77,7 +93,6 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
         setLoadingStepIndex(prev => (prev < steps.length - 1 ? prev + 1 : prev));
       }, 1000);
     } else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoadingStepIndex(0);
     }
     return () => clearInterval(interval);
@@ -94,6 +109,9 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
           if (analysisType === "ELA" && analysis.output_file_path) {
             const elaUrl = await storageApi.getAnalysisUrl(evidenceId, analysis.id);
             setElaImageUrl(elaUrl);
+          } else if (analysisType === "COPY_MOVE" && analysis.output_file_path) {
+            const cmUrl = await storageApi.getAnalysisUrl(evidenceId, analysis.id);
+            setCopyMoveImageUrl(cmUrl);
           }
         } catch (err) {
           console.error("Failed to fetch signed URLs", err);
@@ -105,6 +123,7 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
 
   if (!isOpen) return null;
 
+  // Full Workstation view for ELA
   if (
     analysisType === "ELA" &&
     analysis?.status === "COMPLETED" &&
@@ -123,7 +142,58 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
     );
   }
 
-  const analysisLabel = analysisType === "EXIF" ? "EXIF FORENSICS" : analysisType === "AI_DETECTION" ? "AI ORIGIN ANALYSIS" : "ELA ANALYSIS";
+  // Full Workstation view for Copy-Move
+  if (
+    analysisType === "COPY_MOVE" &&
+    analysis?.status === "COMPLETED" &&
+    analysis.result_data &&
+    originalImageUrl &&
+    copyMoveImageUrl
+  ) {
+    return (
+      <CopyMoveViewer
+        data={analysis.result_data as CopyMoveResultData}
+        originalImageUrl={originalImageUrl}
+        overlayImageUrl={copyMoveImageUrl}
+        caseId={caseId}
+        onClose={onClose}
+      />
+    );
+  }
+
+  // Full Workstation view for Fusion
+  if (
+    analysisType === "FUSION" &&
+    analysis?.status === "COMPLETED" &&
+    analysis.result_data
+  ) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 sm:p-6 overflow-hidden">
+        <div className="bg-[#111111] border border-white/10 rounded-2xl shadow-2xl w-full max-w-[1200px] overflow-hidden max-h-[92vh] flex flex-col">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+            <h2 className="font-['Geist'] text-lg font-semibold text-white">Forensic Fusion Intelligence</h2>
+            <button onClick={onClose} className="text-xs text-[#b9cacb] hover:text-white px-3 py-1 rounded bg-white/5 border border-white/10">
+              Close
+            </button>
+          </div>
+          <div className="p-4 flex-1 overflow-y-auto">
+            <FusionViewer
+              data={analysis.result_data as FusionResultData}
+              caseId={caseId}
+              onClose={onClose}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const analysisLabel = 
+    analysisType === "EXIF" ? "EXIF FORENSICS" : 
+    analysisType === "AI_DETECTION" ? "AI ORIGIN ANALYSIS" : 
+    analysisType === "COPY_MOVE" ? "COPY-MOVE CLONE DETECTION" :
+    analysisType === "FUSION" ? "FUSION INTELLIGENCE ENGINE" :
+    "ELA ANALYSIS";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-200 p-4 sm:p-6 overflow-hidden">
@@ -133,7 +203,11 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
         <div className="flex items-center justify-between px-6 py-4 border-b border-outline-variant/30 bg-surface-container-lowest">
           <div className="flex items-center gap-3">
             <h2 className="font-title-md font-semibold text-on-surface tracking-tight">
-              {analysisType === "EXIF" ? "EXIF Metadata Extraction" : analysisType === "AI_DETECTION" ? "AI Origin Analysis" : "Error Level Analysis"}
+              {analysisType === "EXIF" ? "EXIF Metadata Extraction" : 
+               analysisType === "AI_DETECTION" ? "AI Origin Analysis" : 
+               analysisType === "COPY_MOVE" ? "Copy-Move Forgery Detection" :
+               analysisType === "FUSION" ? "Forensic Fusion Intelligence" :
+               "Error Level Analysis"}
             </h2>
             {isPolling && (
               <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-secondary/10 text-secondary font-mono-data text-[10px] tracking-widest border border-secondary/20 uppercase">
@@ -251,11 +325,6 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
                 <p className="text-[13px] font-medium">Loading secure image URLs...</p>
               </div>
             )
-          ) : analysisType === "ELA" && analysis.result_data ? (
-            <div className="flex flex-col items-center justify-center h-64 text-on-surface-variant">
-              <Loader2 className="w-8 h-8 animate-spin mb-4 opacity-50" strokeWidth={1.5} />
-              <p className="text-[13px] font-medium">Transitioning to Forensic Suite...</p>
-            </div>
           ) : analysisType === "AI_DETECTION" && analysis.result_data ? (
             originalImageUrl ? (
               <AiDetectionViewer

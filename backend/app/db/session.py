@@ -10,15 +10,23 @@ class Base(DeclarativeBase):
     pass
 
 
-connect_args = {"prepare_threshold": None} if "postgres" in settings.database_url else {}
+is_postgres = "postgres" in settings.database_url.lower()
 
-engine = create_engine(
-    settings.database_url,
-    poolclass=pool.QueuePool,
-    pool_size=5,
-    max_overflow=10,
-    connect_args=connect_args
-)
+if is_postgres:
+    engine = create_engine(
+        settings.database_url,
+        poolclass=pool.QueuePool,
+        pool_size=5,
+        max_overflow=10,
+        connect_args={"prepare_threshold": None}
+    )
+else:
+    engine = create_engine(
+        settings.database_url,
+        connect_args={"check_same_thread": False},
+        poolclass=pool.StaticPool if ":memory:" in settings.database_url else pool.NullPool
+    )
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -28,4 +36,3 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
-

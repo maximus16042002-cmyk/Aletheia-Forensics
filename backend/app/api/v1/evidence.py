@@ -2,7 +2,7 @@ import hashlib
 import mimetypes
 import os
 from typing import Any
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status, Response
 
 from sqlalchemy.orm import Session
 from app.api.v1.deps import get_current_user
@@ -98,6 +98,10 @@ async def upload_evidence(
     
     if file_size > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail="File size exceeds the 100MB limit")
+        
+    # Magic bytes check for disguised executables
+    if file_bytes.startswith(b"MZ") or file_bytes.startswith(b"\x7fELF"):
+        raise HTTPException(status_code=400, detail="Executable payload rejected for forensic integrity.")
         
     file_hash = hashlib.sha256(file_bytes).hexdigest()
     # 4. Upload to storage
@@ -236,5 +240,20 @@ async def delete_evidence(
     db.commit()
     
     return {"success": True}
+
+
+@router.get("/storage/file/{file_path:path}")
+async def serve_local_file(file_path: str):
+    """Serves evidence or generated artifacts directly for local / offline mode."""
+    try:
+        content = await storage_service.download_file(file_path)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=404, detail="Requested file not found in storage")
+        
+    guessed_type, _ = mimetypes.guess_type(file_path)
+    media_type = guessed_type or "application/octet-stream"
+    return Response(content=content, media_type=media_type)
 
 

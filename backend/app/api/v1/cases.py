@@ -61,7 +61,9 @@ def attach_forensic_summary(db: Session, cases: list[Case]) -> None:
         
         has_metadata = any(a.analysis_type == "EXIF" and a.status == "COMPLETED" for a in case_analyses)
         has_ela = any(a.analysis_type == "ELA" and a.status == "COMPLETED" for a in case_analyses)
+        has_copy_move = any(a.analysis_type == "COPY_MOVE" and a.status == "COMPLETED" for a in case_analyses)
         has_ai = any(a.analysis_type == "AI_DETECTION" and a.status == "COMPLETED" for a in case_analyses)
+        has_fusion = any(a.analysis_type == "FUSION" and a.status == "COMPLETED" for a in case_analyses)
         
         is_manipulated = False
         for a in case_analyses:
@@ -70,14 +72,20 @@ def attach_forensic_summary(db: Session, cases: list[Case]) -> None:
                     is_manipulated = True
                 elif a.analysis_type == "ELA" and a.result_data.get("ela_anomaly_score", 0) > 60:
                     is_manipulated = True
+                elif a.analysis_type == "COPY_MOVE" and a.result_data.get("copy_move_score", 0) > 60:
+                    is_manipulated = True
+                elif a.analysis_type == "FUSION" and a.result_data.get("verdict") == "MANIPULATION_DETECTED":
+                    is_manipulated = True
                     
-        is_verified = not is_manipulated and (has_metadata or has_ela or has_ai)
+        is_verified = not is_manipulated and (has_metadata or has_ela or has_ai or has_copy_move or has_fusion)
         
         case.forensic_summary = ForensicSummary(
             evidence_count=len(case_evidence),
             has_metadata=has_metadata,
             has_ela=has_ela,
+            has_copy_move=has_copy_move,
             has_ai=has_ai,
+            has_fusion=has_fusion,
             is_manipulated=is_manipulated,
             is_verified=is_verified
         )

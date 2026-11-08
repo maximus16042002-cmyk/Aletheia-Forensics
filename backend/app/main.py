@@ -28,11 +28,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 def create_structured_error_handlers(app: FastAPI):
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request, exc):
-        if isinstance(exc.detail, dict) and "error_code" in exc.detail:
-            return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        if isinstance(exc.detail, dict):
+            content = dict(exc.detail)
+            if "detail" not in content and "message" in content:
+                content["detail"] = content["message"]
+            return JSONResponse(status_code=exc.status_code, content=content)
         return JSONResponse(
             status_code=exc.status_code,
-            content={"error_code": "HTTP_ERROR", "message": str(exc.detail)}
+            content={"detail": str(exc.detail), "error_code": "HTTP_ERROR", "message": str(exc.detail)}
         )
 
     @app.exception_handler(Exception)

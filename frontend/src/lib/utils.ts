@@ -23,3 +23,13 @@ export function formatAnalystName(uuid: string | null | undefined): string {
   return `Investigator ${first[0]}. ${last}`;
 }
 
+export function formatBytes(bytes: number | string, decimals = 2): string {
+  const num = typeof bytes === "string" ? parseFloat(bytes) : bytes;
+  if (!+num || isNaN(num)) return "0 Bytes";
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
+  const i = Math.floor(Math.log(num) / Math.log(k));
+  return `${parseFloat((num / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+}
+

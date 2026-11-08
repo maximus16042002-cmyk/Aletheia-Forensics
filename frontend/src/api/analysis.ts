@@ -25,5 +25,20 @@ export const analysisApi = {
   triggerAiDetection: async (caseId: string, evidenceId: string) => {
     const res = await apiClient.post<AnalysisResult>(`/cases/${caseId}/evidence/${evidenceId}/analyze?analysis_type=AI_DETECTION`);
     return res.data;
+  },
+
+  triggerCopyMove: async (caseId: string, evidenceId: string) => {
+    const res = await apiClient.post<AnalysisResult>(`/cases/${caseId}/evidence/${evidenceId}/analyze?analysis_type=COPY_MOVE`);
+    return res.data;
+  },
+
+  triggerFusion: async (caseId: string, evidenceId: string) => {
+    const res = await apiClient.post<AnalysisResult>(`/cases/${caseId}/evidence/${evidenceId}/analyze?analysis_type=FUSION`);
+    return res.data;
+  },
+
+  getAnalyses: async (caseId: string, evidenceId: string) => {
+    const res = await apiClient.get<AnalysisResult[]>(`/cases/${caseId}/evidence/${evidenceId}/analysis`);
+    return res.data;
   }
 };

@@ -39,7 +39,9 @@ class ForensicSummary(BaseModel):
     evidence_count: int = 0
     has_metadata: bool = False
     has_ela: bool = False
+    has_copy_move: bool = False
     has_ai: bool = False
+    has_fusion: bool = False
     is_manipulated: bool = False
     is_verified: bool = False
 

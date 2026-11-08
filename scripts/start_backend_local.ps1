@@ -23,8 +23,10 @@ try {
         }
     }
 
-    if (-not $databaseUrl -or $databaseUrl -match "<project-ref>|<password>|<region>|localhost|127\.0\.0\.1") {
-        throw "Set DATABASE_URL in backend\.env to the Supabase PostgreSQL connection string before starting the backend."
+    if (-not $databaseUrl -or $databaseUrl -match "<project-ref>|<password>|<region>") {
+        Write-Host "Notice: DATABASE_URL not configured for Supabase. Defaulting to local SQLite (aletheia_dev.db)..." -ForegroundColor Yellow
+        $env:DATABASE_URL = "sqlite:///aletheia_dev.db"
+        $env:APP_MODE = "local"
     }
 
     & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload

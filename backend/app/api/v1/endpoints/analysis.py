@@ -35,7 +35,7 @@ def trigger_analysis(
     if not evidence:
         raise HTTPException(status_code=404, detail={"error_code": "EVIDENCE_NOT_FOUND", "message": "Evidence file could not be found."})
         
-    SUPPORTED_TYPES = {"EXIF", "ELA", "AI_DETECTION"}
+    SUPPORTED_TYPES = {"EXIF", "ELA", "AI_DETECTION", "COPY_MOVE", "FUSION"}
     if analysis_type not in SUPPORTED_TYPES:
         raise HTTPException(status_code=400, detail={"error_code": "UNSUPPORTED_ANALYSIS", "message": f"Analysis type '{analysis_type}' is not supported."})
 
@@ -46,6 +46,15 @@ def trigger_analysis(
                 status_code=400, 
                 detail={"error_code": "UNSUPPORTED_FORMAT", "message": f"Unsupported file format for ELA: {evidence.mime_type}"}
             )
+    elif analysis_type == "COPY_MOVE":
+        from app.services.copy_move import copy_move_service
+        if evidence.mime_type not in copy_move_service.SUPPORTED_MIME_TYPES:
+            raise HTTPException(
+                status_code=400, 
+                detail={"error_code": "UNSUPPORTED_FORMAT", "message": f"Unsupported file format for Copy-Move: {evidence.mime_type}"}
+            )
+    elif analysis_type == "FUSION":
+        pass
     elif evidence.mime_type not in analysis_service.SUPPORTED_MIME_TYPES:
         raise HTTPException(
             status_code=400, 

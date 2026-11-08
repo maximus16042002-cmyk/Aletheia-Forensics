@@ -31,8 +31,12 @@ import {
   Search,
   ScanLine,
   Cpu,
-  ImageOff
+  ImageOff,
+  History,
+  Copy,
+  ShieldCheck
 } from "lucide-react";
+import { toast } from "sonner";
 import { BorderBeam } from "@/components/magicui/BorderBeam";
 
 const formatBytes = (bytes: number, decimals = 2) => {
@@ -201,6 +205,20 @@ export function CaseDetailsPage() {
     }
   });
 
+  const triggerCopyMoveMutation = useMutation({
+    mutationFn: (evidenceId: string) => analysisApi.triggerCopyMove(id!, evidenceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["analysis"] });
+    }
+  });
+
+  const triggerFusionMutation = useMutation({
+    mutationFn: (evidenceId: string) => analysisApi.triggerFusion(id!, evidenceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["analysis"] });
+    }
+  });
+
   const handleRunAnalysis = async (evidenceId: string, type: AnalysisType) => {
     // Optimistic UI: Open modal immediately
     setSelectedAnalysisType(type);
@@ -213,8 +231,12 @@ export function CaseDetailsPage() {
         result = await triggerExifMutation.mutateAsync(evidenceId);
       } else if (type === "ELA") {
         result = await triggerElaMutation.mutateAsync(evidenceId);
+      } else if (type === "COPY_MOVE") {
+        result = await triggerCopyMoveMutation.mutateAsync(evidenceId);
       } else if (type === "AI_DETECTION") {
         result = await triggerAiDetectionMutation.mutateAsync(evidenceId);
+      } else if (type === "FUSION") {
+        result = await triggerFusionMutation.mutateAsync(evidenceId);
       }
       
       if (result) {
@@ -642,13 +664,47 @@ export function CaseDetailsPage() {
                         </div>
                         {triggerAiDetectionMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-tertiary" />}
                       </button>
+
+                      <button 
+                        onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "COPY_MOVE")}
+                        disabled={triggerCopyMoveMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
+                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-[#ff007f]/10 transition-colors">
+                            <Copy className="w-4 h-4 text-on-surface group-hover:text-[#ff007f] transition-colors" />
+                          </div>
+                          <div className="flex flex-col items-start">
+                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">Copy-Move Cloning</span>
+                            <span className="font-body-sm text-[10px] text-outline">Detect duplicated regions</span>
+                          </div>
+                        </div>
+                        {triggerCopyMoveMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-[#ff007f]" />}
+                      </button>
+
+                      <button 
+                        onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "FUSION")}
+                        disabled={triggerFusionMutation.isPending}
+                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-[#00dbe9]/30 hover:border-[#00dbe9]/60 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100 shadow-[0_0_12px_rgba(0,219,233,0.1)]"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-1.5 rounded-md bg-[#00dbe9]/10 group-hover:bg-[#00dbe9]/20 transition-colors">
+                            <ShieldCheck className="w-4 h-4 text-[#00dbe9]" />
+                          </div>
+                          <div className="flex flex-col items-start">
+                            <span className="font-body-sm text-[12px] font-semibold text-[#00dbe9]">Forensic Fusion</span>
+                            <span className="font-body-sm text-[10px] text-outline">Multi-signal court verdict</span>
+                          </div>
+                        </div>
+                        {triggerFusionMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-[#00dbe9]" />}
+                      </button>
                     </div>
                   </div>
 
                   {/* History */}
                   <div className="bg-black/20 p-4 rounded-lg border border-white/5 flex-1 mt-1">
                     <div className="text-[10px] font-bold text-outline uppercase tracking-widest mb-3 flex items-center gap-2">
-                      <history className="w-3 h-3" /> History
+                      <History className="w-3 h-3" /> History
                     </div>
                     <AnalysisHistory
                       caseId={id!}

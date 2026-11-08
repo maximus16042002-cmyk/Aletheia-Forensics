@@ -153,6 +153,16 @@ class AnalysisService:
                     analysis.error_message = f"Unsupported file format for ELA: {evidence.mime_type}"
                     db.commit()
                     return
+            elif analysis.analysis_type == "COPY_MOVE":
+                from app.services.copy_move import copy_move_service
+                if evidence.mime_type not in copy_move_service.SUPPORTED_MIME_TYPES:
+                    analysis.status = "FAILED"
+                    analysis.error_message = f"Unsupported file format for Copy-Move: {evidence.mime_type}"
+                    db.commit()
+                    return
+            elif analysis.analysis_type == "FUSION":
+                # Fusion correlates existing analyses, operates on any supported evidence
+                pass
             else:
                 if evidence.mime_type not in self.SUPPORTED_MIME_TYPES:
                     analysis.status = "FAILED"
@@ -160,14 +170,16 @@ class AnalysisService:
                     db.commit()
                     return
 
-            # Download file
-            try:
-                file_bytes = await storage_service.download_file(evidence.storage_path)
-            except Exception as e:
-                analysis.status = "FAILED"
-                analysis.error_message = f"Failed to retrieve file from storage: {str(e)}"
-                db.commit()
-                return
+            # Download file (if not purely fusion)
+            file_bytes = b""
+            if analysis.analysis_type != "FUSION":
+                try:
+                    file_bytes = await storage_service.download_file(evidence.storage_path)
+                except Exception as e:
+                    analysis.status = "FAILED"
+                    analysis.error_message = f"Failed to retrieve file from storage: {str(e)}"
+                    db.commit()
+                    return
 
             if analysis.analysis_type == "ELA":
                 from app.services.ela import ela_service
@@ -184,6 +196,24 @@ class AnalysisService:
                     analysis.error_message = f"Failed to upload ELA image: {str(e)}"
                     db.commit()
                     return
+            elif analysis.analysis_type == "COPY_MOVE":
+                from app.services.copy_move import copy_move_service
+                cm_bytes, metadata = copy_move_service.detect(file_bytes)
+                
+                # Upload annotated copy-move visualization image
+                case_id = evidence.case_id
+                storage_path = f"{case_id}/analysis/{evidence.id}_{analysis.id}_copymove.jpg"
+                try:
+                    uploaded_path = await storage_service.upload_file(storage_path, cm_bytes, "image/jpeg")
+                    analysis.output_file_path = uploaded_path
+                except Exception as e:
+                    analysis.status = "FAILED"
+                    analysis.error_message = f"Failed to upload Copy-Move image: {str(e)}"
+                    db.commit()
+                    return
+            elif analysis.analysis_type == "FUSION":
+                from app.services.fusion import fusion_service
+                metadata = fusion_service.process(db, evidence.id)
             elif analysis.analysis_type == "AI_DETECTION":
                 from app.services.ai_detection import ai_detection_service
                 metadata = ai_detection_service.process(file_bytes, evidence.mime_type)

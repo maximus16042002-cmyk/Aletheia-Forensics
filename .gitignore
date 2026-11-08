@@ -15,3 +15,8 @@ frontend/.env
 # IDE
 .vscode/
 .idea/
+
+# Local data & storage
+storage_data/
+*.sqlite3
+aletheia_dev.db

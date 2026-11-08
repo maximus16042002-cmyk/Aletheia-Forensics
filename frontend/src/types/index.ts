@@ -13,7 +13,9 @@ export interface ForensicSummary {
   evidence_count: number;
   has_metadata: boolean;
   has_ela: boolean;
+  has_copy_move?: boolean;
   has_ai: boolean;
+  has_fusion?: boolean;
   is_manipulated: boolean;
   is_verified: boolean;
 }
