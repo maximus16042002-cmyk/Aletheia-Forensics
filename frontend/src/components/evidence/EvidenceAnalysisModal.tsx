@@ -337,7 +337,12 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
                 <p className="text-[13px] font-medium">Loading secure image URLs...</p>
               </div>
             )
-          ) : null}
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 text-white/50">
+              <Loader2 className="w-8 h-8 animate-spin mb-4 text-[#00dbe9]" />
+              <p className="text-xs font-['JetBrains_Mono']">Loading forensic visualization...</p>
+            </div>
+          )}
         </div>
 
       </div>

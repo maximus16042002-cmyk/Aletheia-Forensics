@@ -10,6 +10,7 @@ from app.core.security import Role
 from app.db.session import get_db
 from app.models.case import Case
 from app.models.evidence import EvidenceFile
+from app.models.analysis import AnalysisResult
 from app.models.user import User
 from app.schemas.evidence import EvidenceListResponse, EvidenceResponse
 from app.services.supabase_storage import storage_service

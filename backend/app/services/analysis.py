@@ -245,7 +245,8 @@ class AnalysisService:
                 
                 # Generate Forensic Observations
                 observations = []
-                software_lower = str(metadata.get("software", "")).lower()
+                software_val = metadata.get("software")
+                software_lower = str(software_val).lower() if software_val is not None else ""
                 suspicious_software = ["photoshop", "canva", "gimp", "lightroom", "pixelmator", "snapseed"]
                 
                 if any(sw in software_lower for sw in suspicious_software):
@@ -254,7 +255,9 @@ class AnalysisService:
                 if not metadata.get("creation_timestamp"):
                     observations.append("Missing original capture timestamp (DateTimeOriginal).")
                     
-                if not metadata.get("gps_coordinates") and metadata.get("camera_make", "").lower() in ["apple", "samsung", "google"]:
+                camera_make_val = metadata.get("camera_make")
+                camera_make_lower = str(camera_make_val).lower() if camera_make_val is not None else ""
+                if not metadata.get("gps_coordinates") and camera_make_lower in ["apple", "samsung", "google"]:
                     observations.append("Smartphone camera EXIF present, but GPS coordinates are stripped or missing.")
                     
                 metadata["forensic_observations"] = observations
@@ -274,6 +277,7 @@ class AnalysisService:
 
             analysis.result_data = metadata
             analysis.status = "COMPLETED"
+            analysis.error_message = None
             db.commit()
 
         except Exception as e:
