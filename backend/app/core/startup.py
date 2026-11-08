@@ -12,15 +12,14 @@ def validate_startup() -> None:
         missing_names = ", ".join(missing)
         raise RuntimeError(f"Missing required configuration values: {missing_names}")
 
-    if not settings.is_database_configured and "sqlite" not in settings.database_url:
-        if settings.app_mode in ["local", "sqlite", "dev"]:
-            from app.db.base import Base
-            from app.db.session import engine, SessionLocal
-            from app.db.seed import seed_default_admin
-            Base.metadata.create_all(bind=engine)
-            with SessionLocal() as db:
-                seed_default_admin(db)
-        else:
-            raise RuntimeError(
-                "DATABASE_URL must be set to the Supabase PostgreSQL connection string, or set APP_MODE=local / DATABASE_URL=sqlite:///aletheia_dev.db."
-            )
+    if "sqlite" in settings.database_url or settings.app_mode in ["local", "sqlite", "dev"]:
+        from app.db.base import Base
+        from app.db.session import engine, SessionLocal
+        from app.db.seed import seed_default_admin
+        Base.metadata.create_all(bind=engine)
+        with SessionLocal() as db:
+            seed_default_admin(db)
+    elif not settings.is_database_configured:
+        raise RuntimeError(
+            "DATABASE_URL must be set to the Supabase PostgreSQL connection string, or set APP_MODE=local / DATABASE_URL=sqlite:///aletheia_dev.db."
+        )
