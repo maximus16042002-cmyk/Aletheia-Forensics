@@ -20,9 +20,10 @@ export function AdminPage() {
 
   return (
     <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="flex flex-col h-full bg-black text-white p-8"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col font-sans scrollbar-hide"
     >
       {/* Header */}
       <div className="flex justify-between items-center mb-8">

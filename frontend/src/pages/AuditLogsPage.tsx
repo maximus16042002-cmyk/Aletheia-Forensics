@@ -56,31 +56,33 @@ export function AuditLogsPage() {
 
   return (
     <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="min-h-screen bg-background text-on-surface flex flex-col font-body-md"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6 font-sans scrollbar-hide"
     >
-      <header className="h-16 shrink-0 w-full flex items-center px-6 bg-surface-container-lowest/60 backdrop-blur-xl border-b border-white/5 sticky top-0 z-50">
-        <Button 
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate(-1)} 
-          className="text-on-surface-variant hover:text-on-surface hover:bg-white/5 mr-4 hover-lift"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center shadow-[0_0_15px_rgba(var(--primary),0.3)]">
-            <Activity className="w-5 h-5 text-primary" />
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 rounded-2xl p-5 backdrop-blur-xl shrink-0">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-[#00dbe9]/10 border border-[#00dbe9]/30 flex items-center justify-center text-[#00dbe9] shadow-[0_0_15px_rgba(0,219,233,0.2)]">
+            <Activity className="w-5 h-5 text-[#00dbe9]" />
           </div>
           <div>
-            <h1 className="font-title-md text-[18px] font-bold tracking-tight text-on-surface">System Audit Logs</h1>
-            <p className="font-label-caps text-[10px] text-on-surface-variant tracking-wider uppercase">Immutable record of all system activity</p>
+            <h1 className="font-['Space_Grotesk'] text-xl font-bold tracking-tight text-white flex items-center gap-2">
+              System Audit Ledger
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            </h1>
+            <p className="font-['Inter'] text-xs text-white/50 mt-0.5">Immutable forensic record of all API transactions and operator requests.</p>
           </div>
         </div>
-      </header>
 
-      <main className="max-w-7xl w-full mx-auto p-8 flex-1">
+        <div className="text-right">
+          <span className="text-[11px] font-['JetBrains_Mono'] text-[#00dbe9] bg-[#00dbe9]/10 border border-[#00dbe9]/20 px-2.5 py-1 rounded-lg">
+            {totalItems} Logged Records
+          </span>
+        </div>
+      </div>
+
+      <div className="w-full flex-1 flex flex-col">
         {error ? (
           <div className="p-4 bg-red-500/10 border border-red-500/50 rounded-lg text-red-400 text-center font-semibold">
             {error}
@@ -208,7 +210,7 @@ export function AuditLogsPage() {
             </div>
           </Card>
         )}
-      </main>
+      </div>
     </motion.div>
   );
 }

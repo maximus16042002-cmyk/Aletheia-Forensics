@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ElaResultData } from "../../types/analysis";
-
 import { reportsApi } from "../../api/reports";
+import { BarChart3, FileText, MapPin, Palette } from "lucide-react";
 
 interface ElaViewerProps {
   data: ElaResultData;
@@ -353,7 +353,7 @@ export function ElaViewer({ data, originalImageUrl, elaImageUrl, caseId, onClose
             {/* Heatmap Stats */}
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <span className="material-symbols-outlined text-[#b9cacb] text-[18px]">bar_chart</span>
+                <BarChart3 className="w-4 h-4 text-[#b9cacb]" />
                 <h3 className="font-['Geist'] text-[14px] text-[#e5e2e1]">Heatmap Statistics</h3>
               </div>
               <div className="space-y-2 font-['Space_Mono'] text-[12px]">
@@ -392,7 +392,7 @@ export function ElaViewer({ data, originalImageUrl, elaImageUrl, caseId, onClose
                 }}
                 className="w-full bg-[#353534]/30 hover:bg-[#353534]/50 border border-[#3b494b]/50 text-[#00dbe9] font-['Geist'] text-[14px] py-2 rounded transition-colors flex items-center justify-center gap-2"
               >
-                <span className="material-symbols-outlined text-[18px]">description</span>
+                <FileText className="w-4 h-4" />
                 Generate Report
               </button>
             </div>
@@ -409,11 +409,11 @@ export function ElaViewer({ data, originalImageUrl, elaImageUrl, caseId, onClose
             Active Tracking
           </span>
           <span className="flex items-center gap-2 border-l border-[#3b494b]/50 pl-6">
-            <span className="material-symbols-outlined text-[14px]">location_on</span>
+            <MapPin className="w-3.5 h-3.5 text-[#00dbe9]" />
             <span ref={hxRef}>0</span>, <span ref={hyRef}>0</span>
           </span>
           <span className="flex items-center gap-2 border-l border-[#3b494b]/50 pl-6">
-            <span className="material-symbols-outlined text-[14px]">palette</span>
+            <Palette className="w-3.5 h-3.5 text-[#00dbe9]" />
             #000000
           </span>
         </div>

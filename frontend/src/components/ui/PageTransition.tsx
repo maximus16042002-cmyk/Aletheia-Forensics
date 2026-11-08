@@ -21,8 +21,8 @@ const pageVariants = {
 
 const pageTransition = {
   type: "tween" as const,
-  ease: "easeInOut" as const,
-  duration: 0.6
+  ease: [0.22, 1, 0.36, 1] as const,
+  duration: 0.28
 };
 
 export function PageTransition({ children, className }: { children: React.ReactNode, className?: string }) {

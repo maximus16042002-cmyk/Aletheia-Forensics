@@ -602,101 +602,116 @@ export function CaseDetailsPage() {
                         <span className="font-mono-data text-[11px] text-on-surface font-medium">{format(new Date(selectedEvidenceItem.uploaded_at), "MMM d, yyyy HH:mm")}</span>
                       </div>
                     </div>
-                    <div className="mt-4 p-2.5 bg-black/40 rounded-md border border-white/5 relative group">
-                      <div className="font-label-caps text-[9px] text-outline mb-1">SHA-256 Checksum</div>
-                      <div className="font-mono-data text-[10px] text-primary break-all select-all leading-relaxed">{selectedEvidenceItem.file_hash}</div>
+                    <div 
+                      onClick={() => {
+                        navigator.clipboard.writeText(selectedEvidenceItem.file_hash);
+                        toast.success("SHA-256 Checksum copied to clipboard!");
+                      }}
+                      className="mt-4 p-3 bg-black/60 rounded-xl border border-white/10 hover:border-[#00dbe9]/50 relative group cursor-pointer transition-all"
+                      title="Click to copy SHA-256 Checksum"
+                    >
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="font-['JetBrains_Mono'] text-[9px] text-white/50 uppercase font-semibold">SHA-256 Checksum</span>
+                        <span className="text-[9px] text-[#00dbe9] opacity-0 group-hover:opacity-100 transition-opacity font-['JetBrains_Mono']">Click to Copy</span>
+                      </div>
+                      <div className="font-['JetBrains_Mono'] text-[10px] text-[#00dbe9] break-all select-all leading-relaxed font-medium">
+                        {selectedEvidenceItem.file_hash}
+                      </div>
                     </div>
                   </div>
 
                   {/* Analysis Tools */}
-                  <div className="bg-black/20 p-4 rounded-lg border border-white/5 mt-1">
-                    <div className="text-[10px] font-bold text-secondary uppercase tracking-widest mb-3 flex items-center gap-2">
-                      <Cpu className="w-3 h-3" /> Analysis Modules
+                  <div className="bg-black/30 p-4 rounded-xl border border-white/5 mt-2">
+                    <div className="text-[10px] font-bold font-['Space_Grotesk'] text-[#00dbe9] uppercase tracking-widest mb-3 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <Cpu className="w-3.5 h-3.5 text-[#00dbe9]" /> Inspection Modules
+                      </span>
+                      <span className="text-[9px] font-['JetBrains_Mono'] text-white/40">5 Engines Armed</span>
                     </div>
                     <div className="flex flex-col gap-2">
                       <button 
                         onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "EXIF")}
                         disabled={triggerExifMutation.isPending}
-                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                        className="group w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-emerald-500/30 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-primary/10 transition-colors">
-                            <Search className="w-4 h-4 text-on-surface group-hover:text-primary transition-colors" />
+                          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform">
+                            <Search className="w-4 h-4" />
                           </div>
-                          <div className="flex flex-col items-start">
-                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">EXIF Metadata</span>
-                            <span className="font-body-sm text-[10px] text-outline">Extract image properties</span>
+                          <div className="flex flex-col items-start text-left">
+                            <span className="font-['Space_Grotesk'] text-[12px] font-bold text-white group-hover:text-emerald-400 transition-colors">EXIF Metadata</span>
+                            <span className="text-[10px] text-white/40 font-['Inter']">IFD0 tags & software footprint</span>
                           </div>
                         </div>
-                        {triggerExifMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
+                        {triggerExifMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-emerald-400" /> : <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/60 group-hover:translate-x-0.5 transition-all" />}
                       </button>
 
                       <button 
                         onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "ELA")}
                         disabled={triggerElaMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
-                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                        className="group w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-purple-500/30 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-secondary/10 transition-colors">
-                            <ScanLine className="w-4 h-4 text-on-surface group-hover:text-secondary transition-colors" />
+                          <div className="p-2 rounded-lg bg-purple-500/10 text-purple-400 group-hover:scale-110 transition-transform">
+                            <ScanLine className="w-4 h-4" />
                           </div>
-                          <div className="flex flex-col items-start">
-                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">Error Level Analysis</span>
-                            <span className="font-body-sm text-[10px] text-outline">Detect image tampering</span>
-                          </div>
-                        </div>
-                        {triggerElaMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-secondary" />}
-                      </button>
-
-                      <button 
-                        onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "AI_DETECTION")}
-                        disabled={triggerAiDetectionMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
-                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-tertiary/10 transition-colors">
-                            <Cpu className="w-4 h-4 text-on-surface group-hover:text-tertiary transition-colors" />
-                          </div>
-                          <div className="flex flex-col items-start">
-                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">AI Authenticity</span>
-                            <span className="font-body-sm text-[10px] text-outline">Detect generative AI</span>
+                          <div className="flex flex-col items-start text-left">
+                            <span className="font-['Space_Grotesk'] text-[12px] font-bold text-white group-hover:text-purple-400 transition-colors">Error Level Analysis</span>
+                            <span className="text-[10px] text-white/40 font-['Inter']">Compression matrix variance</span>
                           </div>
                         </div>
-                        {triggerAiDetectionMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-tertiary" />}
+                        {triggerElaMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-purple-400" /> : <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/60 group-hover:translate-x-0.5 transition-all" />}
                       </button>
 
                       <button 
                         onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "COPY_MOVE")}
                         disabled={triggerCopyMoveMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
-                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-white/5 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100"
+                        className="group w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-pink-500/30 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="p-1.5 rounded-md bg-white/5 group-hover:bg-[#ff007f]/10 transition-colors">
-                            <Copy className="w-4 h-4 text-on-surface group-hover:text-[#ff007f] transition-colors" />
+                          <div className="p-2 rounded-lg bg-pink-500/10 text-pink-400 group-hover:scale-110 transition-transform">
+                            <Copy className="w-4 h-4" />
                           </div>
-                          <div className="flex flex-col items-start">
-                            <span className="font-body-sm text-[12px] font-semibold text-on-surface">Copy-Move Cloning</span>
-                            <span className="font-body-sm text-[10px] text-outline">Detect duplicated regions</span>
+                          <div className="flex flex-col items-start text-left">
+                            <span className="font-['Space_Grotesk'] text-[12px] font-bold text-white group-hover:text-pink-400 transition-colors">Copy-Move Cloning</span>
+                            <span className="text-[10px] text-white/40 font-['Inter']">ORB keypoint shift vectors</span>
                           </div>
                         </div>
-                        {triggerCopyMoveMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-[#ff007f]" />}
+                        {triggerCopyMoveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-pink-400" /> : <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/60 group-hover:translate-x-0.5 transition-all" />}
+                      </button>
+
+                      <button 
+                        onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "AI_DETECTION")}
+                        disabled={triggerAiDetectionMutation.isPending || !selectedEvidenceItem.mime_type.startsWith("image/")}
+                        className="group w-full flex items-center justify-between p-3 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-blue-500/30 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-blue-500/10 text-blue-400 group-hover:scale-110 transition-transform">
+                            <Cpu className="w-4 h-4" />
+                          </div>
+                          <div className="flex flex-col items-start text-left">
+                            <span className="font-['Space_Grotesk'] text-[12px] font-bold text-white group-hover:text-blue-400 transition-colors">GenAI Authenticity</span>
+                            <span className="text-[10px] text-white/40 font-['Inter']">Diffusion smoothing & spectrum</span>
+                          </div>
+                        </div>
+                        {triggerAiDetectionMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-blue-400" /> : <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-white/60 group-hover:translate-x-0.5 transition-all" />}
                       </button>
 
                       <button 
                         onClick={() => handleRunAnalysis(selectedEvidenceItem.id, "FUSION")}
                         disabled={triggerFusionMutation.isPending}
-                        className="group w-full flex items-center justify-between p-3 rounded-lg bg-surface-container-low hover:bg-surface-container-high border border-[#00dbe9]/30 hover:border-[#00dbe9]/60 transition-all hover-lift active:scale-[0.98] disabled:opacity-50 disabled:hover:scale-100 shadow-[0_0_12px_rgba(0,219,233,0.1)]"
+                        className="group w-full flex items-center justify-between p-3.5 rounded-xl bg-[#00dbe9]/10 hover:bg-[#00dbe9]/20 border border-[#00dbe9]/30 hover:border-[#00dbe9]/60 transition-all active:scale-[0.98] disabled:opacity-50 shadow-[0_0_15px_rgba(0,219,233,0.15)] cursor-pointer mt-1"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="p-1.5 rounded-md bg-[#00dbe9]/10 group-hover:bg-[#00dbe9]/20 transition-colors">
-                            <ShieldCheck className="w-4 h-4 text-[#00dbe9]" />
+                          <div className="p-2 rounded-lg bg-[#00dbe9]/20 text-[#00dbe9] group-hover:scale-110 transition-transform">
+                            <ShieldCheck className="w-4 h-4" />
                           </div>
-                          <div className="flex flex-col items-start">
-                            <span className="font-body-sm text-[12px] font-semibold text-[#00dbe9]">Forensic Fusion</span>
-                            <span className="font-body-sm text-[10px] text-outline">Multi-signal court verdict</span>
+                          <div className="flex flex-col items-start text-left">
+                            <span className="font-['Space_Grotesk'] text-[13px] font-bold text-[#00dbe9]">Forensic Fusion</span>
+                            <span className="text-[10px] text-white/60 font-['Inter']">Multi-signal court verdict</span>
                           </div>
                         </div>
-                        {triggerFusionMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-[#00dbe9]" />}
+                        {triggerFusionMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-[#00dbe9]" /> : <ChevronRight className="w-4 h-4 text-[#00dbe9] group-hover:translate-x-0.5 transition-all" />}
                       </button>
                     </div>
                   </div>

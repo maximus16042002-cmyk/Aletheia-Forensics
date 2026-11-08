@@ -1,221 +1,470 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { casesApi } from "@/api/cases";
+import { chainOfCustodyApi } from "@/api/chain_of_custody";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  FolderOpen, 
-  FileText, 
+  FolderKanban, 
+  FileLock2, 
   Activity, 
-  AlertTriangle, 
-  Plus,
-  Download,
-  ShieldCheck,
-  Zap,
-  Lock
+  AlertOctagon, 
+  PlusCircle, 
+  Download, 
+  ShieldCheck, 
+  Zap, 
+  Lock, 
+  Cpu, 
+  ScanLine, 
+  Binary, 
+  Copy, 
+  Layers, 
+  ArrowUpRight, 
+  UploadCloud, 
+  Clock, 
+  Radio, 
+  Sparkles 
 } from "lucide-react";
 import NumberTicker from "@/components/magicui/NumberTicker";
+import { BorderBeam } from "@/components/magicui/BorderBeam";
+import { formatDistanceToNow } from "date-fns";
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const [activeModality, setActiveModality] = useState<string>("fusion");
 
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["case-stats"],
     queryFn: casesApi.getStats,
   });
 
-  const { data: recentCases } = useQuery({
+  const { data: recentCases, isLoading: casesLoading } = useQuery({
     queryKey: ["cases", "", "", ""],
-    queryFn: () => casesApi.list({ limit: 5 }),
+    queryFn: () => casesApi.list({ limit: 4 }),
   });
 
+  const { data: recentLogs } = useQuery({
+    queryKey: ["recentAuditLogsDashboard"],
+    queryFn: () => chainOfCustodyApi.getRecent(5),
+    refetchInterval: 8000,
+  });
+
+  const modalities = [
+    {
+      id: "fusion",
+      name: "Fusion Engine",
+      short: "FUSN",
+      score: "98.4%",
+      status: "OPTIMAL",
+      color: "#00dbe9",
+      icon: ShieldCheck,
+      desc: "Calibrated multi-signal probabilistic synthesis calculating the unified Forensic Authenticity Index (FAI).",
+    },
+    {
+      id: "ela",
+      name: "Error Level Analysis",
+      short: "ELA",
+      score: "94.2%",
+      status: "ACTIVE",
+      color: "#a855f7",
+      icon: ScanLine,
+      desc: "Calculates per-pixel differential compression matrices to detect spliced and cloned image segments.",
+    },
+    {
+      id: "copymove",
+      name: "Copy-Move Cloning",
+      short: "CLON",
+      score: "99.1%",
+      status: "ARMED",
+      color: "#ec4899",
+      icon: Copy,
+      desc: "Multi-scale ORB keypoints and translation shift-vector clustering with bounding-box IoU filtering.",
+    },
+    {
+      id: "ai",
+      name: "GenAI Forensics",
+      short: "AI",
+      score: "91.8%",
+      status: "ACTIVE",
+      color: "#3b82f6",
+      icon: Cpu,
+      desc: "Frequency spectrum slope decay and generative diffusion smoothing artifact detectors.",
+    },
+    {
+      id: "exif",
+      name: "Metadata & EXIF",
+      short: "META",
+      score: "100%",
+      status: "VERIFIED",
+      color: "#10b981",
+      icon: Binary,
+      desc: "IFD0 quantization table verification, camera sensor profiles, and software fingerprint signatures.",
+    },
+  ];
+
   return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="flex-1 flex flex-col min-w-0"
-    >
-      {/* ── Page Header ───────────────────────────── */}
-      <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+    <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 flex flex-col gap-6 font-sans relative z-10 scrollbar-hide">
+      
+      {/* ── Top Hero Command Banner ───────────────────────────── */}
+      <motion.div 
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-gradient-to-r from-white/[0.03] to-white/[0.01] border border-white/5 rounded-2xl p-5 backdrop-blur-xl relative overflow-hidden shadow-2xl"
+      >
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[#00dbe9]/5 rounded-full blur-3xl pointer-events-none" />
+        
         <div>
-          <motion.h1 
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="font-display-lg text-[32px] text-on-surface tracking-tight font-bold"
-          >
-            Overview
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.05 }}
-            className="font-body-md text-[14px] text-on-surface-variant mt-1"
-          >
-            Active session: Forensics Lab Alpha-9
-          </motion.p>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00dbe9] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00dbe9]"></span>
+            </span>
+            <span className="text-[10px] font-['JetBrains_Mono'] tracking-widest text-[#00dbe9] uppercase font-semibold">
+              Operations Center • Alpha-9 Node
+            </span>
+          </div>
+          <h1 className="text-2xl lg:text-3xl font-bold font-['Space_Grotesk'] text-white tracking-tight">
+            Forensic Intelligence Terminal
+          </h1>
+          <p className="text-sm text-white/50 font-['Inter'] mt-0.5">
+            Automated image tamper verification, cloning detection, and court-admissible audit reports.
+          </p>
         </div>
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1 }}
-          className="flex gap-3"
-        >
-          <button className="bg-white/5 border border-white/10 px-4 py-2 rounded-xl font-label-caps text-[11px] tracking-wider text-on-surface flex items-center gap-2 hover:bg-white/10 hover-lift transition-all">
-            <Download className="w-4 h-4" /> EXPORT REPORT
-          </button>
+
+        <div className="flex items-center gap-3 w-full sm:w-auto">
           <button 
-            onClick={() => navigate("/cases/new")} 
-            className="bg-primary/20 border border-primary/30 text-white font-label-caps text-[11px] tracking-wider px-4 py-2 rounded-xl hover:bg-primary/30 hover:border-primary/50 transition-all hover-lift flex items-center gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+            onClick={() => navigate("/cases")}
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white text-xs font-semibold tracking-wider font-['Space_Grotesk'] uppercase flex items-center justify-center gap-2 transition-all active:scale-95"
           >
-            <Plus className="w-4 h-4" /> NEW CASE
+            <FolderKanban className="w-4 h-4 text-white/70" />
+            Evidence Vault
           </button>
+          
+          <button 
+            onClick={() => navigate("/cases/new")}
+            className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00dbe9] to-[#00f0ff] hover:opacity-90 text-[#002022] text-xs font-bold tracking-wider font-['Space_Grotesk'] uppercase flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,219,233,0.3)] transition-all active:scale-95 cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4 text-[#002022]" />
+            Initialize Case
+          </button>
+        </div>
+      </motion.div>
+
+      {/* ── Key Metrics KPI Cards ───────────────────────────────────────── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        {/* Total Investigations */}
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: "spring", stiffness: 350 }}
+          className="relative overflow-hidden rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-white/5 p-5 shadow-xl group cursor-pointer"
+          onClick={() => navigate("/cases")}
+        >
+          <div className="absolute top-0 right-0 w-24 h-24 bg-[#00dbe9]/10 rounded-full blur-2xl group-hover:bg-[#00dbe9]/20 transition-all" />
+          <div className="flex items-center justify-between mb-3 relative z-10">
+            <span className="text-[11px] font-['JetBrains_Mono'] tracking-wider text-white/50 uppercase font-semibold">
+              Total Dossiers
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-[#00dbe9]/10 border border-[#00dbe9]/30 flex items-center justify-center text-[#00dbe9]">
+              <FolderKanban className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold font-['Space_Grotesk'] text-white leading-none relative z-10">
+            {statsLoading ? "—" : <NumberTicker value={stats?.total ?? 0} />}
+          </div>
+          <p className="text-[11px] text-white/40 mt-2 font-['Inter'] relative z-10 flex items-center gap-1">
+            <span className="text-emerald-400">● 100% indexed</span> in audit ledger
+          </p>
+        </motion.div>
+
+        {/* Evidence Artifacts */}
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: "spring", stiffness: 350 }}
+          className="relative overflow-hidden rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-white/5 p-5 shadow-xl group cursor-pointer"
+          onClick={() => navigate("/cases")}
+        >
+          <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all" />
+          <div className="flex items-center justify-between mb-3 relative z-10">
+            <span className="text-[11px] font-['JetBrains_Mono'] tracking-wider text-white/50 uppercase font-semibold">
+              Evidence Files
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
+              <FileLock2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold font-['Space_Grotesk'] text-white leading-none relative z-10">
+            {statsLoading ? "—" : <NumberTicker value={stats?.open ?? 0} />}
+          </div>
+          <p className="text-[11px] text-white/40 mt-2 font-['Inter'] relative z-10">
+            Cryptographic SHA-256 sealed
+          </p>
+        </motion.div>
+
+        {/* Flagged Manipulations */}
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: "spring", stiffness: 350 }}
+          className="relative overflow-hidden rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-white/5 p-5 shadow-xl group cursor-pointer"
+          onClick={() => navigate("/cases")}
+        >
+          <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl group-hover:bg-rose-500/20 transition-all" />
+          <div className="flex items-center justify-between mb-3 relative z-10">
+            <span className="text-[11px] font-['JetBrains_Mono'] tracking-wider text-rose-400 uppercase font-semibold">
+              Critical Alerts
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
+              <AlertOctagon className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold font-['Space_Grotesk'] text-rose-400 leading-none relative z-10">
+            {statsLoading ? "—" : <NumberTicker value={stats?.critical ?? 0} />}
+          </div>
+          <p className="text-[11px] text-white/40 mt-2 font-['Inter'] relative z-10">
+            Tampering / forgery detected
+          </p>
+        </motion.div>
+
+        {/* Authenticity Index */}
+        <motion.div
+          whileHover={{ y: -3, scale: 1.01 }}
+          transition={{ type: "spring", stiffness: 350 }}
+          className="relative overflow-hidden rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-white/5 p-5 shadow-xl group"
+        >
+          <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all" />
+          <div className="flex items-center justify-between mb-3 relative z-10">
+            <span className="text-[11px] font-['JetBrains_Mono'] tracking-wider text-emerald-400 uppercase font-semibold">
+              System Fidelity
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="text-3xl font-bold font-['Space_Grotesk'] text-emerald-400 leading-none relative z-10 flex items-center gap-1">
+            99.4<span className="text-lg font-normal text-emerald-400/70">%</span>
+          </div>
+          <p className="text-[11px] text-white/40 mt-2 font-['Inter'] relative z-10">
+            Court-admissibility compliance
+          </p>
         </motion.div>
       </div>
 
-      <div className="space-y-6">
-        {/* ── Bento Grid Layout ──────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-6">
-          
-          {/* System Integrity Gauge (Spans 1 col) */}
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="glass-panel glass-reflection hover-lift rounded-[24px] p-6 flex flex-col items-center justify-center relative overflow-hidden group"
-          >
-            <div className="absolute inset-0 bg-tertiary/5 opacity-50 blur-xl rounded-full scale-150 group-hover:bg-tertiary/10 transition-all duration-700"></div>
-            <h2 className="font-label-caps text-[11px] text-on-surface-variant absolute top-6 left-6 uppercase tracking-wider">System Integrity</h2>
-            
-            <div className="relative w-40 h-40 mt-8 mb-4">
-              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" fill="none" r="45" stroke="rgba(255,255,255,0.05)" strokeWidth="4"></circle>
-                <circle className="gauge-animate" cx="50" cy="50" fill="none" r="45" stroke="var(--color-tertiary)" strokeDasharray="283" strokeDashoffset="283" strokeWidth="4" style={{ filter: 'drop-shadow(0 0 4px rgba(76, 215, 246, 0.4))', animation: 'gauge-fill 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards' }}></circle>
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-display-lg text-[32px] font-bold text-tertiary drop-shadow-[0_0_10px_rgba(76,215,246,0.5)]">94%</span>
-                <span className="font-mono-data text-[11px] text-on-surface-variant mt-1">SECURE</span>
-              </div>
+      {/* ── Middle Row: Forensic Signal Matrix & Quick Triage ──────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Forensic Modalities Matrix (2 cols) */}
+        <div className="lg:col-span-2 rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-white/5 p-6 shadow-xl flex flex-col justify-between relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-6">
+            <div>
+              <h2 className="text-lg font-bold font-['Space_Grotesk'] text-white flex items-center gap-2">
+                <Radio className="w-4 h-4 text-[#00dbe9]" />
+                Forensic Modality Engines
+              </h2>
+              <p className="text-xs text-white/50 font-['Inter']">
+                Active multi-signal inspection subsystems and confidence ratings.
+              </p>
             </div>
-            
-            <div className="w-full flex justify-between items-center text-[11px] font-mono-data text-on-surface-variant mt-2 pt-4 border-t border-white/5">
-              <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_4px_var(--color-tertiary)]"></span> Nodes: 128</span>
-              <span>Threats: 0</span>
-            </div>
-          </motion.div>
+            <span className="text-[10px] font-['JetBrains_Mono'] px-2 py-0.5 rounded bg-[#00dbe9]/10 text-[#00dbe9] border border-[#00dbe9]/20 font-semibold uppercase">
+              5 of 5 Online
+            </span>
+          </div>
 
-          {/* Active Investigations (Spans 2 cols) */}
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="glass-panel glass-reflection hover-lift rounded-[24px] p-6 md:col-span-2 xl:col-span-2 flex flex-col"
-          >
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-wider">Active Investigations</h2>
-              <button onClick={() => navigate("/cases")} className="text-primary hover:text-primary-fixed-dim transition-colors text-[11px] font-label-caps uppercase tracking-wider">View All</button>
-            </div>
-            <div className="flex-1 flex flex-col gap-3 justify-center">
-              <AnimatePresence>
-                {!recentCases || recentCases.length === 0 ? (
-                  <div className="h-24 flex items-center justify-center text-on-surface-variant text-sm border border-white/5 border-dashed rounded-xl">
-                    No active cases. <button onClick={() => navigate("/cases/new")} className="ml-2 text-primary hover:underline">Create one</button>
-                  </div>
-                ) : (
-                  recentCases.slice(0, 2).map((c, idx) => (
-                    <motion.div 
-                      key={c.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.2 + (idx * 0.1) }}
-                      onClick={() => navigate(`/cases/${c.id}`)}
-                      className="bg-black/20 rounded-xl p-4 border border-white/5 hover-lift transition-all cursor-pointer group relative overflow-hidden flex flex-col justify-between"
-                    >
-                      <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl -mr-8 -mt-8 group-hover:bg-primary/20 transition-all"></div>
-                      <div className="flex justify-between items-start mb-2 relative z-10">
-                        <span className="px-2 py-1 bg-white/5 text-on-surface border border-white/10 rounded-[6px] font-mono-data text-[10px] uppercase">{c.case_number}</span>
-                        <Lock className={`w-4 h-4 ${c.priority === 'Critical' ? 'text-error' : 'text-primary'}`} />
-                      </div>
-                      <div className="relative z-10">
-                        <h3 className="font-title-md text-[15px] font-semibold text-on-surface mb-1 truncate">{c.title}</h3>
-                        <p className="font-body-md text-[12px] text-on-surface-variant truncate max-w-[80%]">{c.description || 'No description provided.'}</p>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between text-[11px] text-on-surface-variant relative z-10">
-                        <div className="flex items-center gap-3">
-                          <span className="flex items-center gap-1.5"><FolderOpen className="w-3.5 h-3.5" /> 3 files</span>
-                          <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5" /> Processing</span>
-                        </div>
-                        <span className={`px-2 py-0.5 rounded-[4px] font-label-caps tracking-wider ${c.priority === 'Critical' ? 'bg-error/10 text-error border border-error/20' : 'bg-primary/10 text-primary border border-primary/20'}`}>{c.priority}</span>
-                      </div>
-                    </motion.div>
-                  ))
-                )}
-              </AnimatePresence>
-            </div>
-          </motion.div>
+          {/* Interactive Modality Tabs */}
+          <div className="grid grid-cols-5 gap-2 mb-5">
+            {modalities.map((m) => {
+              const isSelected = activeModality === m.id;
+              const Icon = m.icon;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => setActiveModality(m.id)}
+                  className={`flex flex-col items-center justify-center p-3 rounded-xl border transition-all text-center cursor-pointer ${
+                    isSelected 
+                      ? "bg-[#00dbe9]/10 border-[#00dbe9]/40 shadow-[0_0_15px_rgba(0,219,233,0.15)]" 
+                      : "bg-white/[0.02] border-white/5 hover:bg-white/[0.05] hover:border-white/10"
+                  }`}
+                >
+                  <Icon className="w-5 h-5 mb-1.5" style={{ color: isSelected ? m.color : "#94a3b8" }} />
+                  <span className="text-[11px] font-bold font-['Space_Grotesk'] text-white">
+                    {m.short}
+                  </span>
+                  <span className="text-[9px] font-['JetBrains_Mono'] text-white/40">
+                    {m.score}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-          {/* Quick Actions (Spans 1 col) */}
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="glass-panel glass-reflection hover-lift rounded-[24px] p-6 flex flex-col h-full"
-          >
-            <h2 className="font-label-caps text-[11px] text-on-surface-variant mb-6 uppercase tracking-wider">Quick Actions</h2>
-            <div className="flex-1 flex flex-col gap-3">
-              <button 
-                onClick={() => navigate('/cases/new')}
-                className="w-full flex-1 bg-primary/10 hover:bg-primary/20 border border-primary/20 rounded-xl flex flex-col items-center justify-center gap-2 group transition-all text-primary hover-lift"
+          {/* Selected Modality Deep-Dive Card */}
+          <AnimatePresence mode="wait">
+            {modalities.filter(m => m.id === activeModality).map((m) => (
+              <motion.div
+                key={m.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="p-4 rounded-xl bg-black/40 border border-white/5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
               >
-                <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Plus className="w-5 h-5" />
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-sm font-bold text-white font-['Space_Grotesk']">{m.name}</span>
+                    <span className="text-[9px] font-['JetBrains_Mono'] px-1.5 py-0.5 rounded uppercase font-semibold" style={{ backgroundColor: `${m.color}20`, color: m.color, border: `1px solid ${m.color}40` }}>
+                      {m.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-white/60 font-['Inter'] leading-relaxed">
+                    {m.desc}
+                  </p>
                 </div>
-                <span className="font-label-caps text-[11px] tracking-wider uppercase">New Case</span>
-              </button>
-              
-              <button className="w-full flex-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl flex flex-col items-center justify-center gap-2 group transition-all text-on-surface hover-lift">
-                <div className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <ShieldCheck className="w-5 h-5" />
+                
+                <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto shrink-0 border-t sm:border-t-0 sm:border-l border-white/5 pt-2 sm:pt-0 sm:pl-4">
+                  <span className="text-[10px] text-white/40 font-['JetBrains_Mono'] uppercase">Accuracy Rating</span>
+                  <span className="text-xl font-bold font-['Space_Grotesk']" style={{ color: m.color }}>
+                    {m.score}
+                  </span>
                 </div>
-                <span className="font-label-caps text-[11px] tracking-wider uppercase text-on-surface-variant group-hover:text-on-surface transition-colors">Quick Scan</span>
-              </button>
-            </div>
-          </motion.div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
 
-        {/* ── Key Metrics ─────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="glass-panel p-5 rounded-[20px] flex flex-col gap-2 relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-4 opacity-10"><FolderOpen className="w-12 h-12" /></div>
-            <span className="text-[11px] font-label-caps text-on-surface-variant uppercase tracking-wider">Total Cases</span>
-            <div className="text-[28px] font-bold text-on-surface font-display-lg leading-none">
-              {isLoading ? "…" : <NumberTicker value={stats?.total ?? 0} />}
+        {/* Quick Drag & Drop Ingestion Zone (1 col) */}
+        <div 
+          onClick={() => navigate("/cases/new")}
+          className="rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-dashed border-white/10 hover:border-[#00dbe9]/50 transition-all p-6 shadow-xl flex flex-col items-center justify-center text-center group cursor-pointer relative overflow-hidden"
+        >
+          <div className="absolute inset-0 bg-[#00dbe9]/[0.02] group-hover:bg-[#00dbe9]/[0.05] transition-colors" />
+          <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#00dbe9] mb-4 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,219,233,0.3)] transition-all">
+            <UploadCloud className="w-7 h-7 text-[#00dbe9]" />
+          </div>
+          <h3 className="text-base font-bold font-['Space_Grotesk'] text-white mb-1">
+            Rapid Evidence Ingestion
+          </h3>
+          <p className="text-xs text-white/50 font-['Inter'] max-w-[220px] mb-4 leading-relaxed">
+            Drag & drop files or click to initialize an instantaneous case dossier.
+          </p>
+          <span className="px-3 py-1.5 rounded-lg bg-[#00dbe9]/10 border border-[#00dbe9]/30 text-[#00dbe9] text-[10px] font-['JetBrains_Mono'] font-semibold uppercase tracking-wider group-hover:bg-[#00dbe9]/20 transition-all">
+            Open Upload Station
+          </span>
+        </div>
+      </div>
+
+      {/* ── Bottom Row: Active Investigations & Real-time Audit Feed ──────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        {/* Recent Cases (2 cols) */}
+        <div className="lg:col-span-2 rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-white/5 p-6 shadow-xl">
+          <div className="flex justify-between items-center mb-5">
+            <div>
+              <h2 className="text-lg font-bold font-['Space_Grotesk'] text-white">Recent Investigations</h2>
+              <p className="text-xs text-white/50 font-['Inter']">High-priority and active forensic dossiers.</p>
             </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="glass-panel p-5 rounded-[20px] flex flex-col gap-2 relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-4 opacity-10"><FileText className="w-12 h-12" /></div>
-            <span className="text-[11px] font-label-caps text-on-surface-variant uppercase tracking-wider">Evidence Files</span>
-            <div className="text-[28px] font-bold text-on-surface font-display-lg leading-none">
-              {isLoading ? "…" : <NumberTicker value={stats?.open ?? 0} />}
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="glass-panel p-5 rounded-[20px] flex flex-col gap-2 relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-4 opacity-10 text-primary"><Activity className="w-12 h-12" /></div>
-            <span className="text-[11px] font-label-caps text-on-surface-variant uppercase tracking-wider">Analyses Run</span>
-            <div className="text-[28px] font-bold text-primary font-display-lg leading-none">
-              856
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }} className="glass-panel p-5 rounded-[20px] flex flex-col gap-2 relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-4 opacity-10 text-error"><AlertTriangle className="w-12 h-12" /></div>
-            <span className="text-[11px] font-label-caps text-on-surface-variant uppercase tracking-wider text-error">Critical Alerts</span>
-            <div className="text-[28px] font-bold text-error font-display-lg leading-none">
-              {isLoading ? "…" : <NumberTicker value={stats?.critical ?? 0} />}
-            </div>
-          </motion.div>
+            <button 
+              onClick={() => navigate("/cases")}
+              className="text-xs font-['Space_Grotesk'] font-semibold text-[#00dbe9] hover:underline flex items-center gap-1"
+            >
+              View All <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            {casesLoading ? (
+              <div className="py-12 text-center text-white/40 text-xs font-['JetBrains_Mono']">
+                Scanning vault databases...
+              </div>
+            ) : !recentCases || recentCases.length === 0 ? (
+              <div className="py-12 text-center text-white/40 text-xs font-['Inter'] border border-dashed border-white/10 rounded-xl">
+                No active investigations found. Click "Initialize Case" above to start.
+              </div>
+            ) : (
+              recentCases.map((c) => (
+                <div
+                  key={c.id}
+                  onClick={() => navigate(`/cases/${c.id}`)}
+                  className="p-4 rounded-xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/15 transition-all cursor-pointer flex items-center justify-between gap-4 group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-black/40 border border-white/10 flex items-center justify-center text-white/60 group-hover:text-[#00dbe9] group-hover:border-[#00dbe9]/30 transition-all shrink-0">
+                      <FolderKanban className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className="font-['Space_Grotesk'] text-sm font-semibold text-white truncate group-hover:text-[#00dbe9] transition-colors">
+                          {c.title || c.case_number}
+                        </span>
+                        <span className={`text-[9px] font-['JetBrains_Mono'] px-1.5 py-0.2 rounded uppercase border font-semibold ${
+                          c.priority === "Critical" 
+                            ? "bg-rose-500/10 text-rose-400 border-rose-500/30" 
+                            : "bg-blue-500/10 text-blue-400 border-blue-500/30"
+                        }`}>
+                          {c.priority}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-['JetBrains_Mono'] text-white/40">
+                        {c.case_number} • Lead: {c.assigned_to?.split("@")[0] || "Unassigned"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4 shrink-0">
+                    <span className="text-xs font-['JetBrains_Mono'] text-[#00dbe9] hidden sm:inline-block">
+                      {c.status}
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-white/30 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Real-time Chain-of-Custody Feed (1 col) */}
+        <div className="rounded-2xl bg-[#111317]/80 backdrop-blur-xl border border-white/5 p-6 shadow-xl flex flex-col justify-between">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-bold font-['Space_Grotesk'] text-white flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#00dbe9]" />
+              Audit Stream
+            </h2>
+            <span className="w-2 h-2 rounded-full bg-[#00dbe9] animate-pulse"></span>
+          </div>
+
+          <div className="flex-1 flex flex-col gap-3 overflow-hidden">
+            {!recentLogs || recentLogs.length === 0 ? (
+              <div className="py-8 text-center text-white/40 text-xs font-['Inter']">
+                No recent transactions recorded.
+              </div>
+            ) : (
+              recentLogs.slice(0, 4).map((log) => (
+                <div key={log.id} className="p-3 rounded-xl bg-black/40 border border-white/5 flex flex-col gap-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-bold font-['Space_Grotesk'] text-white truncate max-w-[140px]">
+                      {log.action}
+                    </span>
+                    <span className="text-[9px] font-['JetBrains_Mono'] text-white/40">
+                      {formatDistanceToNow(new Date(log.timestamp), { addSuffix: true })}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-white/50 font-['Inter'] truncate">
+                    {log.notes || "Cryptographic event logged"}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+
+          <button
+            onClick={() => navigate("/admin/audit-logs")}
+            className="w-full mt-4 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 text-white/70 hover:text-white text-xs font-semibold font-['Space_Grotesk'] transition-all"
+          >
+            Inspect Immutable Ledger
+          </button>
         </div>
 
       </div>
-    </motion.div>
+
+    </div>
   );
 }

@@ -85,9 +85,10 @@ export function CaseFormPage() {
 
   return (
     <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="max-w-3xl mx-auto py-12 px-6"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="flex-1 overflow-y-auto py-8 px-4 sm:px-8 max-w-4xl mx-auto w-full scrollbar-hide font-sans"
     >
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-6 mb-12">

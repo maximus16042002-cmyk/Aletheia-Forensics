@@ -1,7 +1,17 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Loader2 } from "lucide-react";
+import { 
+  Loader2, 
+  Search, 
+  ScanLine, 
+  Copy, 
+  Cpu, 
+  ShieldCheck, 
+  CheckCircle2, 
+  XCircle, 
+  Clock 
+} from "lucide-react";
 import { analysisApi } from "../../api/analysis";
 import { AnalysisType } from "../../types/analysis";
 
@@ -13,64 +23,87 @@ interface AnalysisHistoryProps {
 
 export function AnalysisHistory({ caseId, evidenceId, onViewAnalysis }: AnalysisHistoryProps) {
   const { data: history, isLoading } = useQuery({
-    queryKey: ["analysis", "history"],
-    queryFn: () => analysisApi.getExifAnalysis(caseId, evidenceId),
+    queryKey: ["analysis", "history", evidenceId],
+    queryFn: () => analysisApi.getAnalyses(caseId, evidenceId),
     enabled: !!evidenceId,
     refetchInterval: 5000,
   });
 
+  const getAnalysisMeta = (type: string) => {
+    switch (type) {
+      case "EXIF":
+        return { icon: Search, color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" };
+      case "ELA":
+        return { icon: ScanLine, color: "text-purple-400 bg-purple-500/10 border-purple-500/30" };
+      case "COPY_MOVE":
+        return { icon: Copy, color: "text-pink-400 bg-pink-500/10 border-pink-500/30" };
+      case "AI_DETECTION":
+        return { icon: Cpu, color: "text-blue-400 bg-blue-500/10 border-blue-500/30" };
+      case "FUSION":
+        return { icon: ShieldCheck, color: "text-[#00dbe9] bg-[#00dbe9]/10 border-[#00dbe9]/30" };
+      default:
+        return { icon: Search, color: "text-white/60 bg-white/5 border-white/10" };
+    }
+  };
+
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 text-on-surface-variant py-2">
-        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        <span className="font-technical-sm text-technical-sm">Loading history...</span>
+      <div className="flex items-center gap-2 text-white/50 py-3 text-xs font-['JetBrains_Mono']">
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00dbe9]" />
+        <span>Syncing inspection ledger...</span>
       </div>
     );
   }
 
   if (!history || history.length === 0) {
     return (
-      <p className="font-technical-sm text-technical-sm text-on-surface-variant py-1">No analysis runs yet.</p>
+      <div className="p-3 text-white/40 text-xs italic text-center border border-dashed border-white/10 rounded-xl my-1 font-['Inter']">
+        No analyses executed yet. Choose a module above.
+      </div>
     );
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
       {history.map((record: any) => {
-        const isExif = record.analysis_type === "EXIF";
         const isCompleted = record.status === "COMPLETED";
         const isFailed = record.status === "FAILED";
+        const meta = getAnalysisMeta(record.analysis_type);
+        const Icon = meta.icon;
 
         return (
           <div
             key={record.id}
-            className="flex items-center justify-between bg-surface border border-white/5 hover:border-primary/30 hover:bg-white/5 rounded px-3 py-2 cursor-pointer transition-colors"
+            className="flex items-center justify-between bg-white/[0.02] border border-white/5 hover:border-[#00dbe9]/40 hover:bg-white/[0.06] rounded-xl px-3 py-2 cursor-pointer transition-all group"
             onClick={() => onViewAnalysis(record.id, record.analysis_type)}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <span className={`material-symbols-outlined text-[16px] ${isExif ? 'text-primary' : 'text-[#F97316]'}`}>
-                {isExif ? "image_search" : "filter_center_focus"}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className={`p-1 rounded-md border ${meta.color}`}>
+                <Icon className="w-3.5 h-3.5" />
+              </div>
+              <span className="font-['Space_Grotesk'] text-[11px] font-bold text-white group-hover:text-[#00dbe9] transition-colors">
+                {record.analysis_type}
               </span>
-              <span className="font-label-caps text-label-caps text-on-surface">{record.analysis_type}</span>
-              <span className="font-technical-sm text-[10px] text-on-surface-variant hidden sm:block">
+              <span className="font-['JetBrains_Mono'] text-[9px] text-white/40 hidden sm:block">
                 {format(new Date(record.created_at), 'MMM dd, HH:mm')}
               </span>
             </div>
-            <div className="flex items-center gap-1 shrink-0">
+            
+            <div className="flex items-center gap-1.5 shrink-0">
               {isCompleted ? (
-                <span className="flex items-center gap-1 font-technical-sm text-[10px] text-[#10b981]">
-                  <span className="material-symbols-outlined text-[12px]">check_circle</span>
-                  Done
+                <span className="flex items-center gap-1 font-['JetBrains_Mono'] text-[9px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-semibold">
+                  <CheckCircle2 className="w-2.5 h-2.5" />
+                  DONE
                 </span>
               ) : isFailed ? (
-                <span className="flex items-center gap-1 font-technical-sm text-[10px] text-error">
-                  <span className="material-symbols-outlined text-[12px]">cancel</span>
-                  Failed
+                <span className="flex items-center gap-1 font-['JetBrains_Mono'] text-[9px] text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20 font-semibold">
+                  <XCircle className="w-2.5 h-2.5" />
+                  FAIL
                 </span>
               ) : (
-                <span className="flex items-center gap-1 font-technical-sm text-[10px] text-on-surface-variant">
-                  <Loader2 className="w-3 h-3 animate-spin" />
+                <span className="flex items-center gap-1 font-['JetBrains_Mono'] text-[9px] text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded border border-purple-500/20 font-semibold">
+                  <Loader2 className="w-2.5 h-2.5 animate-spin" />
                   {record.status}
                 </span>
               )}

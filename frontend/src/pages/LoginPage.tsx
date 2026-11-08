@@ -18,7 +18,8 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const from =
-    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? "/";
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname ?? "/dashboard";
+  const targetRoute = from === "/" ? "/dashboard" : from;
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -31,7 +32,7 @@ export function LoginPage() {
 
     try {
       await login(email, password);
-      navigate(from, { replace: true });
+      navigate(targetRoute, { replace: true });
     } catch {
       setError("Invalid operator ID or passkey.");
     } finally {

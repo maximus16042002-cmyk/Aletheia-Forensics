@@ -2,7 +2,25 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
 import { PageTransition } from "@/components/ui/PageTransition";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  LayoutDashboard, 
+  FolderKanban, 
+  PlusCircle, 
+  History, 
+  ShieldCheck, 
+  LogOut, 
+  Search, 
+  Maximize, 
+  Minimize, 
+  Bell, 
+  Activity, 
+  Cpu, 
+  Terminal,
+  ShieldAlert,
+  Sparkles
+} from "lucide-react";
 
 export function AppLayout() {
   const user = useAuthStore((s) => s.user);
@@ -10,133 +28,250 @@ export function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [timeUtc, setTimeUtc] = useState("");
 
-  const isActive = (path: string) =>
-    path === "/cases"
-      ? location.pathname === "/cases" || location.pathname.startsWith("/cases/")
-      : location.pathname.startsWith(path);
+  // Live UTC Forensic Clock
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      setTimeUtc(now.toUTCString().slice(17, 25) + " UTC");
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
+
+  const isActive = (path: string) => {
+    if (path === "/cases") {
+      return location.pathname === "/cases" || (location.pathname.startsWith("/cases/") && location.pathname !== "/cases/new");
+    }
+    return location.pathname === path;
+  };
 
   const handleLogout = async () => {
     await logout();
     navigate("/login");
   };
 
-  const role = user?.role ?? "Forensic Analyst";
+  const isAdmin = user?.role?.toLowerCase() === "admin";
+
+  const navItems = [
+    { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+    { label: "Cases & Vault", path: "/cases", icon: FolderKanban },
+    { label: "New Case", path: "/cases/new", icon: PlusCircle },
+    { label: "Audit Ledger", path: "/admin/audit-logs", icon: History },
+    ...(isAdmin ? [{ label: "Admin Console", path: "/admin", icon: ShieldCheck }] : []),
+  ];
 
   return (
-    <div className="bg-[#131313] text-[#e5e2e1] min-h-screen flex overflow-hidden selection:bg-[#00dbe9]/30 selection:text-[#00dbe9] font-sans">
+    <div className="bg-[#0b0c0e] text-[#ededef] min-h-screen flex overflow-hidden selection:bg-[#00dbe9]/30 selection:text-[#00dbe9] font-sans relative">
       
+      {/* Background Cyber Ambient Glows */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div className="absolute top-[-15%] left-[-10%] w-[500px] h-[500px] bg-[#00dbe9]/5 rounded-full blur-[140px]" />
+        <div className="absolute bottom-[-15%] right-[-10%] w-[500px] h-[500px] bg-[#7928ca]/5 rounded-full blur-[140px]" />
+        <div 
+          className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
+          style={{
+            backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)",
+            backgroundSize: "28px 28px"
+          }}
+        />
+      </div>
+
       {/* ── Sidebar Navigation Shell ── */}
-      <nav id="sidebar" className="hidden md:flex flex-col h-full py-6 left-0 w-64 bg-[#0e0e0e]/90 backdrop-blur-2xl border-r border-[#3b494b]/20 shadow-2xl z-40 transition-all duration-300 flex-shrink-0">
-        
-        {/* Brand */}
-        <div className="px-4 mb-8 flex items-center justify-between">
-          <span className="font-['Geist'] text-[32px] tracking-tighter text-[#00dbe9] leading-none font-bold">Aletheia</span>
-          <button className="text-[#b9cacb] hover:text-[#7df4ff] transition-colors">
-            <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>menu_open</span>
-          </button>
-        </div>
-        
-        {/* Nav Links */}
-        <div className="flex-1 flex flex-col gap-1 px-4">
-          <Link 
-            to="/cases" 
-            className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ease-in-out ${
-              isActive("/cases") 
-                ? "text-[#00dbe9] border-r-2 border-[#00dbe9] bg-[#dbfcff]/5" 
-                : "text-[#b9cacb] hover:text-[#e5e2e1] hover:bg-[#353534]/30"
-            }`}
-          >
-            <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: isActive("/cases") ? "'FILL' 1" : "'FILL' 0" }}>folder_open</span>
-            <span className="font-['Space_Mono'] text-[10px] font-bold tracking-[0.1em] uppercase">Evidence</span>
-          </Link>
-          
-          <button disabled className="flex items-center gap-3 px-3 py-2 rounded-lg text-[#b9cacb] opacity-50 cursor-not-allowed">
-            <span className="material-symbols-outlined text-lg">biotech</span>
-            <span className="font-['Space_Mono'] text-[10px] font-bold tracking-[0.1em] uppercase">Analysis</span>
-          </button>
-          
-          <Link 
-            to="/admin/audit-logs" 
-            className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ease-in-out ${
-              isActive("/admin/audit-logs") 
-                ? "text-[#00dbe9] border-r-2 border-[#00dbe9] bg-[#dbfcff]/5" 
-                : "text-[#b9cacb] hover:text-[#e5e2e1] hover:bg-[#353534]/30"
-            }`}
-          >
-            <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: isActive("/admin/audit-logs") ? "'FILL' 1" : "'FILL' 0" }}>history</span>
-            <span className="font-['Space_Mono'] text-[10px] font-bold tracking-[0.1em] uppercase">Timeline</span>
-          </Link>
-          
-          <button disabled className="flex items-center gap-3 px-3 py-2 rounded-lg text-[#b9cacb] opacity-50 cursor-not-allowed">
-            <span className="material-symbols-outlined text-lg">description</span>
-            <span className="font-['Space_Mono'] text-[10px] font-bold tracking-[0.1em] uppercase">Report</span>
-          </button>
-        </div>
-        
-        {/* User Profile Footer */}
-        <div className="px-4 mt-auto pt-6 border-t border-[#3b494b]/20">
-          <div className="flex items-center gap-3 mb-4 cursor-pointer" onClick={handleLogout} title="Click to Logout">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#00dbe9]/20 to-[#00dbe9]/5 border border-[#00dbe9]/20 flex items-center justify-center text-[#00dbe9] font-['Space_Mono'] text-[12px]">
-              {user?.email?.slice(0, 2).toUpperCase() ?? "??"}
+      <nav 
+        id="sidebar" 
+        className="hidden md:flex flex-col h-screen py-5 w-64 bg-[#0e1013]/90 backdrop-blur-2xl border-r border-white/5 shadow-2xl z-40 flex-shrink-0 relative"
+      >
+        {/* Brand Header */}
+        <div className="px-5 mb-6 flex items-center justify-between">
+          <Link to="/dashboard" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#00dbe9]/20 to-[#7928ca]/20 border border-[#00dbe9]/30 flex items-center justify-center text-[#00dbe9] shadow-[0_0_15px_rgba(0,219,233,0.2)] group-hover:shadow-[0_0_25px_rgba(0,219,233,0.4)] transition-all duration-300">
+              <ShieldAlert className="w-5 h-5 text-[#00dbe9] group-hover:scale-110 transition-transform" />
             </div>
-            <div className="flex flex-col overflow-hidden">
-              <span className="font-['Geist'] text-[14px] font-semibold text-[#e5e2e1] truncate">{user?.email || "Investigator"}</span>
-              <span className="font-['Space_Mono'] text-[12px] text-[#b9cacb] truncate">{role}</span>
+            <div className="flex flex-col">
+              <span className="font-['Space_Grotesk'] text-[20px] font-bold tracking-tight text-white flex items-center gap-1.5 leading-none">
+                Aletheia
+                <span className="w-1.5 h-1.5 rounded-full bg-[#00dbe9] animate-pulse"></span>
+              </span>
+              <span className="font-['JetBrains_Mono'] text-[9px] tracking-widest text-[#00dbe9] font-semibold mt-1 uppercase">
+                Forensics v4.2
+              </span>
             </div>
-          </div>
-          
-          <button 
+          </Link>
+        </div>
+
+        {/* Quick Launch Action Button */}
+        <div className="px-4 mb-4">
+          <button
             onClick={() => navigate("/cases/new")}
-            className="w-full py-2 bg-gradient-to-r from-[#00dbe9] to-[#00f0ff] text-[#002022] font-['Geist'] text-[18px] font-semibold rounded-lg hover:opacity-90 transition-opacity flex justify-center items-center gap-2"
+            className="w-full relative group overflow-hidden py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#00dbe9]/15 via-[#00f0ff]/20 to-[#7928ca]/20 hover:from-[#00dbe9]/25 hover:to-[#7928ca]/30 border border-[#00dbe9]/30 hover:border-[#00dbe9]/60 text-[#00dbe9] font-['Space_Grotesk'] text-[13px] font-semibold tracking-wide transition-all duration-300 shadow-[0_0_12px_rgba(0,219,233,0.1)] hover:shadow-[0_0_20px_rgba(0,219,233,0.25)] flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-sm">add</span> New Analysis
+            <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none" />
+            <PlusCircle className="w-4 h-4 text-[#00dbe9] group-hover:rotate-90 transition-transform duration-300" />
+            <span>New Investigation</span>
           </button>
+        </div>
+
+        {/* Nav Links */}
+        <div className="flex-1 flex flex-col gap-1.5 px-3 overflow-y-auto">
+          <div className="px-3 py-1 font-['JetBrains_Mono'] text-[9px] font-bold uppercase tracking-widest text-white/30">
+            Workstations
+          </div>
+          {navItems.map((item) => {
+            const active = isActive(item.path);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 group ${
+                  active
+                    ? "text-[#00dbe9] font-semibold"
+                    : "text-[#a0a3a8] hover:text-white hover:bg-white/[0.04]"
+                }`}
+              >
+                {active && (
+                  <motion.div
+                    layoutId="sidebar-active-tab"
+                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#00dbe9]/15 to-[#00dbe9]/5 border border-[#00dbe9]/30 shadow-[0_0_12px_rgba(0,219,233,0.15)]"
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  />
+                )}
+                <Icon
+                  className={`w-4 h-4 relative z-10 transition-transform duration-200 group-hover:scale-110 ${
+                    active ? "text-[#00dbe9]" : "text-[#7e8288] group-hover:text-white"
+                  }`}
+                />
+                <span className="relative z-10 font-['Inter']">{item.label}</span>
+                {active && (
+                  <motion.span 
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="ml-auto w-1.5 h-1.5 rounded-full bg-[#00dbe9] shadow-[0_0_6px_#00dbe9] relative z-10" 
+                  />
+                )}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* System Engine Health Card */}
+        <div className="px-4 py-3 mx-3 mb-4 rounded-xl bg-black/40 border border-white/5 flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="font-['JetBrains_Mono'] text-[9px] tracking-wider text-[#a0a3a8] uppercase flex items-center gap-1.5">
+              <Cpu className="w-3 h-3 text-[#00dbe9]" />
+              Engines Online
+            </span>
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-1 text-[8px] font-['JetBrains_Mono'] text-center">
+            {["EXIF", "ELA", "CLON", "AI", "FUSN"].map((mod) => (
+              <span key={mod} className="py-0.5 rounded bg-white/[0.04] text-[#00dbe9]/80 border border-white/5">
+                {mod}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* User Profile Footer */}
+        <div className="px-3 pt-3 border-t border-white/5">
+          <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#00dbe9]/20 to-[#7928ca]/20 border border-[#00dbe9]/30 flex items-center justify-center text-[#00dbe9] font-['JetBrains_Mono'] text-[12px] font-bold shrink-0">
+                {user?.email?.slice(0, 2).toUpperCase() ?? "OP"}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-[12px] font-semibold text-white truncate font-['Inter']">
+                  {user?.email?.split("@")[0] || "Investigator"}
+                </span>
+                <span className="text-[9px] font-['JetBrains_Mono'] text-[#00dbe9] uppercase tracking-wider truncate">
+                  {isAdmin ? "LEAD ADMIN" : "ANALYST"}
+                </span>
+              </div>
+            </div>
+            
+            <button
+              onClick={handleLogout}
+              title="Sign Out"
+              className="p-1.5 rounded-lg text-white/40 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </nav>
 
       {/* ── Main Content Area ── */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
+      <main className="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
         
-        {/* TopAppBar */}
-        <header className="flex justify-between items-center w-full px-6 h-16 bg-[#131313]/80 backdrop-blur-xl border-b border-[#3b494b]/30 shadow-md shrink-0 z-30">
+        {/* Top Header Bar */}
+        <header className="flex justify-between items-center w-full px-6 h-16 bg-[#0e1013]/80 backdrop-blur-xl border-b border-white/5 shadow-md shrink-0 z-30">
           
-          {/* Global Spotlight Search */}
-          <div className="flex-1 max-w-2xl mx-4">
+          {/* Global Search Input */}
+          <div className="flex-1 max-w-xl">
             <div className="relative group">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#b9cacb] group-focus-within:text-[#00dbe9] transition-colors text-lg">search</span>
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 group-focus-within:text-[#00dbe9] transition-colors w-4 h-4" />
               <input 
                 type="text" 
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search Cases, Evidence Hashes, or Analysts... [⌘K]" 
-                className="w-full bg-[#201f1f]/50 border border-[#3b494b]/30 text-[#e5e2e1] font-['Geist'] text-[14px] rounded-lg py-1.5 pl-10 pr-4 focus:outline-none focus:border-[#00dbe9] focus:bg-[#201f1f] transition-all placeholder:text-[#b9cacb]/50"
+                placeholder="Search Cases, Evidence SHA-256 Hashes, or Analysts... [⌘K]" 
+                className="w-full bg-white/[0.03] border border-white/10 text-white font-['Inter'] text-[13px] rounded-xl py-2 pl-10 pr-12 focus:outline-none focus:border-[#00dbe9]/60 focus:bg-black/50 transition-all placeholder:text-white/30"
               />
-              <div className="absolute inset-0 rounded-lg pointer-events-none border border-transparent group-focus-within:border-[#00dbe9]/50 group-focus-within:shadow-[0_0_8px_rgba(0,219,233,0.2)] transition-all"></div>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-['JetBrains_Mono'] text-white/30 px-1.5 py-0.5 rounded border border-white/10">
+                ⌘K
+              </span>
             </div>
           </div>
           
-          {/* Trailing Actions */}
-          <div className="flex items-center gap-2">
-            <button className="p-2 text-[#b9cacb] hover:bg-[#353534]/50 hover:text-[#e5e2e1] rounded-md transition-colors active:scale-95 duration-100 flex items-center justify-center">
-              <span className="material-symbols-outlined text-lg">zoom_in</span>
+          {/* Trailing Clock & Quick Action Controls */}
+          <div className="flex items-center gap-3">
+            {/* Live UTC Clock */}
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/40 border border-white/5 font-['JetBrains_Mono'] text-[11px] text-[#00dbe9]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00dbe9] animate-pulse"></span>
+              {timeUtc || "00:00:00 UTC"}
+            </div>
+
+            <div className="w-px h-5 bg-white/10 mx-1"></div>
+
+            {/* Quick Fullscreen Toggle */}
+            <button 
+              onClick={toggleFullscreen}
+              title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+              className="p-2 text-white/50 hover:bg-white/10 hover:text-white rounded-lg transition-colors active:scale-95"
+            >
+              {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
             </button>
-            <button className="p-2 text-[#b9cacb] hover:bg-[#353534]/50 hover:text-[#e5e2e1] rounded-md transition-colors active:scale-95 duration-100 flex items-center justify-center">
-              <span className="material-symbols-outlined text-lg">pan_tool</span>
-            </button>
-            <button className="p-2 text-[#b9cacb] hover:bg-[#353534]/50 hover:text-[#e5e2e1] rounded-md transition-colors active:scale-95 duration-100 flex items-center justify-center">
-              <span className="material-symbols-outlined text-lg">zoom_out_map</span>
-            </button>
-            <div className="w-px h-5 bg-[#3b494b]/30 mx-1"></div>
-            <button className="p-2 text-[#b9cacb] hover:bg-[#353534]/50 hover:text-[#e5e2e1] rounded-md transition-colors active:scale-95 duration-100 flex items-center justify-center relative">
-              <span className="material-symbols-outlined text-lg">notifications</span>
-              <span className="absolute top-2 right-2 w-1.5 h-1.5 bg-[#00f0ff] rounded-full shadow-[0_0_4px_#00f0ff]"></span>
+
+            {/* Notifications Bell */}
+            <button 
+              title="Notifications"
+              className="p-2 text-white/50 hover:bg-white/10 hover:text-white rounded-lg transition-colors relative active:scale-95"
+            >
+              <Bell className="w-4 h-4" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#00dbe9] rounded-full shadow-[0_0_6px_#00dbe9]"></span>
             </button>
           </div>
         </header>
 
-        {/* Workspace Grid */}
-        <PageTransition className="flex-1 overflow-hidden relative z-10 flex">
+        {/* Workspace Outlet */}
+        <PageTransition className="flex-1 overflow-hidden relative flex">
           <ErrorBoundary>
             <Outlet context={{ search }} />
           </ErrorBoundary>

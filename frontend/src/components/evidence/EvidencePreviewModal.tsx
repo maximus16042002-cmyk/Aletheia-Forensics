@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { format } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-
+import { 
+  X, 
+  RotateCcw, 
+  Download, 
+  Maximize, 
+  Minimize, 
+  Loader2, 
+  ImageOff, 
+  RefreshCw, 
+  FileText, 
+  Image as ImageIcon 
+} from "lucide-react";
 import { storageApi } from "@/api/storage";
 import type { Evidence } from "@/types";
 
@@ -38,9 +49,9 @@ function EvidenceThumbnail({ evidence, index, isActive, onSelect }: EvidenceThum
     <button
       type="button"
       onClick={onSelect}
-      className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-all duration-200 ${
+      className={`relative h-20 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition-all duration-200 cursor-pointer ${
         isActive
-          ? "border-primary shadow-[0_0_15px_rgba(49,146,252,0.3)]"
+          ? "border-[#00dbe9] shadow-[0_0_15px_rgba(0,219,233,0.3)]"
           : "border-transparent opacity-60 hover:border-white/20 hover:opacity-100"
       }`}
       aria-label={`Preview ${evidence.original_filename}`}
@@ -53,13 +64,15 @@ function EvidenceThumbnail({ evidence, index, isActive, onSelect }: EvidenceThum
           onError={() => setImageFailed(true)}
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-surface-container">
-          <span className="material-symbols-outlined text-2xl text-on-surface-variant">
-            {isImageEvidence(evidence) ? "image" : "description"}
-          </span>
+        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+          {isImageEvidence(evidence) ? (
+            <ImageIcon className="w-6 h-6 text-white/40" />
+          ) : (
+            <FileText className="w-6 h-6 text-white/40" />
+          )}
         </div>
       )}
-      <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 p-1 text-center font-technical-sm text-[10px] text-on-surface">
+      <span className="absolute inset-x-0 bottom-0 truncate bg-black/75 p-1 text-center font-['JetBrains_Mono'] text-[10px] text-white">
         {index + 1}
       </span>
     </button>
@@ -180,33 +193,55 @@ export function EvidencePreviewModal({ isOpen, onClose, evidenceItems, initialEv
       : "The image could not be loaded from secure storage.";
 
   return (
-    <div ref={previewRef} className="fixed inset-0 z-[100] flex min-h-0 flex-col bg-background/95 backdrop-blur-md animate-fade-in lg:flex-row">
+    <div ref={previewRef} className="fixed inset-0 z-[100] flex min-h-0 flex-col bg-black/95 backdrop-blur-xl animate-fade-in lg:flex-row text-white font-sans">
       <section className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-16 shrink-0 items-center justify-between border-b border-white/5 bg-surface/50 px-4">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-white/5 bg-[#111317]/80 px-6 backdrop-blur-md">
           <div className="flex min-w-0 items-center gap-3">
-            <button type="button" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-white/10 hover:text-on-surface" aria-label="Close preview">
-              <span className="material-symbols-outlined">close</span>
+            <button 
+              type="button" 
+              onClick={onClose} 
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-white/60 transition-colors hover:bg-white/10 hover:text-white" 
+              aria-label="Close preview"
+            >
+              <X className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h2 className="truncate font-headline-sm text-headline-sm text-on-surface">{currentItem.original_filename}</h2>
-              <p className="font-technical-sm text-technical-sm text-on-surface-variant">{currentIndex + 1} of {evidenceItems.length}</p>
+              <h2 className="truncate font-['Space_Grotesk'] text-base font-bold text-white">{currentItem.original_filename}</h2>
+              <p className="font-['JetBrains_Mono'] text-[11px] text-white/50">{currentIndex + 1} of {evidenceItems.length}</p>
             </div>
           </div>
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} className="hidden rounded px-3 py-1.5 font-technical-sm text-technical-sm text-on-surface-variant transition-colors hover:bg-white/5 hover:text-on-surface sm:flex sm:items-center sm:gap-2">
-              <span className="material-symbols-outlined text-[18px]">fit_screen</span>Reset
+          <div className="flex items-center gap-2">
+            <button 
+              type="button" 
+              onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} 
+              className="hidden rounded-xl px-3 py-1.5 font-['Space_Grotesk'] text-xs font-semibold text-white/70 bg-white/[0.04] border border-white/10 transition-colors hover:bg-white/10 hover:text-white sm:flex sm:items-center sm:gap-2"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Reset
             </button>
-            <button type="button" onClick={handleDownload} disabled={!url} className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-white/10 hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-40" title="Download original" aria-label="Download original">
-              <span className="material-symbols-outlined">download</span>
+            <button 
+              type="button" 
+              onClick={handleDownload} 
+              disabled={!url} 
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.04] border border-white/10 text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40" 
+              title="Download original" 
+              aria-label="Download original"
+            >
+              <Download className="w-4 h-4" />
             </button>
-            <button type="button" onClick={toggleFullscreen} className="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-white/10 hover:text-on-surface" title="Toggle fullscreen" aria-label="Toggle fullscreen">
-              <span className="material-symbols-outlined">{isFullscreen ? "fullscreen_exit" : "fullscreen"}</span>
+            <button 
+              type="button" 
+              onClick={toggleFullscreen} 
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.04] border border-white/10 text-white/70 transition-colors hover:bg-white/10 hover:text-white" 
+              title="Toggle fullscreen" 
+              aria-label="Toggle fullscreen"
+            >
+              {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
             </button>
           </div>
         </header>
 
         <div
-          className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden bg-black/20"
+          className="relative flex min-h-0 flex-1 touch-none items-center justify-center overflow-hidden bg-[#07080a]"
           onWheel={(event) => { if (isImage) { event.preventDefault(); setZoom((value) => Math.min(Math.max(0.25, value - event.deltaY * 0.005), 8)); } }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -214,9 +249,28 @@ export function EvidencePreviewModal({ isOpen, onClose, evidenceItems, initialEv
           onPointerCancel={() => setIsDragging(false)}
           style={{ cursor: isImage && !imageUnavailable ? (isDragging ? "grabbing" : "grab") : "default" }}
         >
-          {isLoading && <LoadingState />}
+          {isLoading && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 text-white/50">
+              <Loader2 className="w-8 h-8 animate-spin text-[#00dbe9]" />
+              <p className="font-['JetBrains_Mono'] text-xs">Loading secure evidence preview…</p>
+            </div>
+          )}
           {imageUnavailable ? (
-            <UnavailableState message={unavailableMessage} detail={error instanceof Error ? error.message : undefined} onRetry={retryPreview} canDownload={Boolean(url)} onDownload={handleDownload} />
+            <div className="z-10 flex max-w-md flex-col items-center gap-3 px-6 text-center">
+              <ImageOff className="w-12 h-12 text-white/30" />
+              <h3 className="font-['Space_Grotesk'] text-lg font-bold text-white">Preview unavailable</h3>
+              <p className="font-['Inter'] text-xs text-white/60">{unavailableMessage}</p>
+              {error instanceof Error && <p className="font-['JetBrains_Mono'] text-[11px] text-rose-400">{error.message}</p>}
+              <div className="mt-2 flex gap-2">
+                <button 
+                  type="button" 
+                  onClick={retryPreview} 
+                  className="rounded-xl bg-[#00dbe9]/20 border border-[#00dbe9]/40 px-4 py-2 font-['Space_Grotesk'] text-xs font-bold text-[#00dbe9] transition-colors hover:bg-[#00dbe9]/30 flex items-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                </button>
+              </div>
+            </div>
           ) : url ? (
             <img
               src={url}
@@ -230,36 +284,44 @@ export function EvidencePreviewModal({ isOpen, onClose, evidenceItems, initialEv
           ) : null}
         </div>
 
-        {downloadError && <p className="border-t border-error/20 bg-error/10 px-4 py-2 font-technical-sm text-technical-sm text-error">{downloadError}</p>}
+        {downloadError && <p className="border-t border-rose-500/20 bg-rose-500/10 px-4 py-2 font-['JetBrains_Mono'] text-xs text-rose-400">{downloadError}</p>}
 
-        <nav className="flex h-[108px] shrink-0 items-center gap-2 overflow-x-auto border-t border-white/5 bg-surface-lowest px-4" aria-label="Evidence navigation">
+        <nav className="flex h-[108px] shrink-0 items-center gap-3 overflow-x-auto border-t border-white/5 bg-[#0e1013] px-6" aria-label="Evidence navigation">
           {evidenceItems.map((item, index) => <EvidenceThumbnail key={item.id} evidence={item} index={index} isActive={item.id === currentId} onSelect={() => selectEvidence(item.id)} />)}
         </nav>
       </section>
 
-      <aside className="max-h-[38vh] w-full shrink-0 overflow-y-auto border-t border-white/5 bg-surface lg:max-h-none lg:w-80 lg:border-l lg:border-t-0">
-        <div className="border-b border-white/5 p-4"><h3 className="font-technical-sm text-technical-sm uppercase tracking-wider text-on-surface-variant">File Intelligence</h3></div>
-        <div className="grid gap-5 p-4 sm:grid-cols-2 lg:block lg:space-y-5">
-          <MetadataItem label="Original filename"><p className="break-all font-body-md text-body-md text-on-surface">{currentItem.original_filename}</p></MetadataItem>
-          <MetadataItem label="MIME type"><span className="inline-flex rounded border border-secondary-container/30 bg-secondary-container/20 px-2 py-1 font-mono-data text-[12px] text-secondary">{currentItem.mime_type}</span></MetadataItem>
-          <MetadataItem label="File size"><p className="font-mono-data text-mono-data text-on-surface">{formatBytes(currentItem.file_size)}</p></MetadataItem>
-          <MetadataItem label="Image dimensions"><p className="font-mono-data text-mono-data text-on-surface">{imageDimensions ? `${imageDimensions.width} × ${imageDimensions.height} px` : isImage ? "Loading…" : "Not applicable"}</p></MetadataItem>
-          <MetadataItem label="SHA-256 hash"><p className="break-all rounded border border-white/5 bg-surface-container-lowest p-2 font-mono-data text-[11px] text-primary">{currentItem.file_hash}</p></MetadataItem>
-          <MetadataItem label="Upload timestamp"><p className="font-technical-sm text-technical-sm text-on-surface">{format(new Date(currentItem.uploaded_at), "yyyy-MM-dd HH:mm:ss")}</p></MetadataItem>
+      <aside className="max-h-[38vh] w-full shrink-0 overflow-y-auto border-t border-white/5 bg-[#111317] lg:max-h-none lg:w-80 lg:border-l lg:border-t-0 p-6 flex flex-col gap-5">
+        <div className="border-b border-white/5 pb-3">
+          <h3 className="font-['Space_Grotesk'] text-xs font-bold uppercase tracking-wider text-[#00dbe9]">File Intelligence</h3>
+        </div>
+        <div className="flex flex-col gap-4 text-xs font-['Inter']">
+          <div>
+            <span className="text-[10px] uppercase font-['JetBrains_Mono'] text-white/40 block mb-1">Original Filename</span>
+            <p className="break-all font-semibold text-white">{currentItem.original_filename}</p>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase font-['JetBrains_Mono'] text-white/40 block mb-1">MIME Type</span>
+            <span className="inline-flex rounded-md border border-[#00dbe9]/30 bg-[#00dbe9]/10 px-2 py-0.5 font-['JetBrains_Mono'] text-[11px] text-[#00dbe9] font-medium">{currentItem.mime_type}</span>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase font-['JetBrains_Mono'] text-white/40 block mb-1">File Size</span>
+            <p className="font-['JetBrains_Mono'] text-white font-medium">{formatBytes(currentItem.file_size)}</p>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase font-['JetBrains_Mono'] text-white/40 block mb-1">Dimensions</span>
+            <p className="font-['JetBrains_Mono'] text-white font-medium">{imageDimensions ? `${imageDimensions.width} × ${imageDimensions.height} px` : isImage ? "Loading…" : "Not applicable"}</p>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase font-['JetBrains_Mono'] text-white/40 block mb-1">SHA-256 Hash</span>
+            <p className="break-all rounded-xl border border-white/10 bg-black/40 p-2.5 font-['JetBrains_Mono'] text-[10px] text-[#00dbe9] select-all">{currentItem.file_hash}</p>
+          </div>
+          <div>
+            <span className="text-[10px] uppercase font-['JetBrains_Mono'] text-white/40 block mb-1">Ingestion Timestamp</span>
+            <p className="font-['JetBrains_Mono'] text-white/70">{format(new Date(currentItem.uploaded_at), "yyyy-MM-dd HH:mm:ss")}</p>
+          </div>
         </div>
       </aside>
     </div>
   );
-}
-
-function MetadataItem({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="space-y-1"><p className="font-label-xs text-label-xs uppercase tracking-wider text-on-surface-variant">{label}</p>{children}</div>;
-}
-
-function LoadingState() {
-  return <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 text-on-surface-variant"><span className="material-symbols-outlined animate-spin text-4xl text-primary">progress_activity</span><p className="font-technical-sm text-technical-sm">Loading secure evidence preview…</p></div>;
-}
-
-function UnavailableState({ message, detail, onRetry, canDownload, onDownload }: { message: string; detail?: string; onRetry: () => void; canDownload: boolean; onDownload: () => void }) {
-  return <div className="z-10 flex max-w-md flex-col items-center gap-3 px-6 text-center"><span className="material-symbols-outlined text-6xl text-on-surface-variant/60">image_not_supported</span><h3 className="font-headline-sm text-headline-sm text-on-surface">Preview unavailable</h3><p className="font-body-md text-body-md text-on-surface-variant">{message}</p>{detail && <p className="font-technical-sm text-technical-sm text-error">{detail}</p>}<div className="mt-2 flex gap-2"><button type="button" onClick={onRetry} className="rounded-lg bg-primary-container px-4 py-2 font-technical-sm text-technical-sm text-on-primary-container transition-colors hover:bg-primary hover:text-on-primary"><span className="material-symbols-outlined mr-2 align-middle text-[18px]">refresh</span>Retry</button>{canDownload && <button type="button" onClick={onDownload} className="rounded-lg border border-white/10 px-4 py-2 font-technical-sm text-technical-sm text-on-surface transition-colors hover:bg-white/5"><span className="material-symbols-outlined mr-2 align-middle text-[18px]">download</span>Download</button>}</div></div>;
 }
