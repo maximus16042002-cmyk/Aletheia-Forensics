@@ -12,6 +12,7 @@ import { AnalysisType } from "@/types/analysis";
 import { EvidenceAnalysisModal } from "@/components/evidence/EvidenceAnalysisModal";
 import { AnalysisHistory } from "@/components/evidence/AnalysisHistory";
 import { EvidencePreviewModal } from "@/components/evidence/EvidencePreviewModal";
+import { ForensicAgentDrawer } from "@/components/evidence/ForensicAgentDrawer";
 import { ChainOfCustodyTimeline } from "@/components/cases/ChainOfCustodyTimeline";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
@@ -34,7 +35,9 @@ import {
   ImageOff,
   History,
   Copy,
-  ShieldCheck
+  ShieldCheck,
+  Bot,
+  Sparkles
 } from "lucide-react";
 import { toast } from "sonner";
 import { BorderBeam } from "@/components/magicui/BorderBeam";
@@ -140,6 +143,7 @@ export function CaseDetailsPage() {
 
   // Modal State
   const [isAnalysisModalOpen, setIsAnalysisModalOpen] = useState(false);
+  const [isAgentDrawerOpen, setIsAgentDrawerOpen] = useState(false);
   const [selectedAnalysisType, setSelectedAnalysisType] = useState<AnalysisType>("EXIF");
   const [selectedAnalysisId, setSelectedAnalysisId] = useState<string | undefined>(undefined);
 
@@ -713,6 +717,26 @@ export function CaseDetailsPage() {
                         </div>
                         {triggerFusionMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-[#00dbe9]" /> : <ChevronRight className="w-4 h-4 text-[#00dbe9] group-hover:translate-x-0.5 transition-all" />}
                       </button>
+
+                      {/* Forensic AI Co-Pilot Button */}
+                      <button 
+                        onClick={() => setIsAgentDrawerOpen(true)}
+                        className="group w-full flex items-center justify-between p-3.5 rounded-xl bg-gradient-to-r from-[#9d4edd]/20 via-[#00dbe9]/15 to-[#9d4edd]/20 hover:from-[#9d4edd]/30 hover:to-[#00dbe9]/25 border border-[#9d4edd]/40 hover:border-[#00dbe9]/60 transition-all active:scale-[0.98] shadow-[0_0_20px_rgba(157,78,221,0.2)] cursor-pointer mt-2"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-[#9d4edd]/30 text-[#d0bcff] group-hover:scale-110 transition-transform">
+                            <Sparkles className="w-4 h-4 animate-pulse text-[#00dbe9]" />
+                          </div>
+                          <div className="flex flex-col items-start text-left">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-['Space_Grotesk'] text-[13px] font-bold text-white group-hover:text-[#00dbe9] transition-colors">Forensic AI Co-Pilot</span>
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono-data bg-[#9d4edd]/30 text-[#d0bcff] border border-[#9d4edd]/40 font-bold">AGENT</span>
+                            </div>
+                            <span className="text-[10px] text-white/60 font-['Inter']">Interactive chat & judicial affidavits</span>
+                          </div>
+                        </div>
+                        <Bot className="w-4 h-4 text-[#00dbe9] group-hover:translate-x-0.5 transition-transform" />
+                      </button>
                     </div>
                   </div>
 
@@ -760,6 +784,16 @@ export function CaseDetailsPage() {
           caseId={id!}
           initialAnalysisId={selectedAnalysisId}
           analysisType={selectedAnalysisType}
+        />
+      )}
+
+      {isAgentDrawerOpen && selectedEvidenceItem && (
+        <ForensicAgentDrawer
+          isOpen={isAgentDrawerOpen}
+          onClose={() => setIsAgentDrawerOpen(false)}
+          caseId={id!}
+          evidenceId={selectedEvidenceItem.id}
+          evidenceFilename={selectedEvidenceItem.filename}
         />
       )}
     </motion.div>

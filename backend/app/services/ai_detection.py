@@ -277,10 +277,30 @@ class AiDetectionService:
             heuristics.append({
                 "name": "Format Statistics",
                 "score": jpeg_score,
-                "weight": 0.10,
-                "contribution": round(jpeg_score * 0.10, 2),
+                "weight": 0.08,
+                "contribution": round(jpeg_score * 0.08, 2),
                 "explanation": "Penalizes lossless web formats (PNG/WebP/AVIF) commonly used for distributing uncompressed AI outputs."
             })
+
+            # Deep Neural Vision Classifier (ONNX)
+            try:
+                from app.services.ml_classifier import ml_vision_classifier
+                ml_res = ml_vision_classifier.predict(file_bytes)
+                ml_score = ml_res.get("ml_synthetic_score", 0.0)
+                scores['ml_onnx'] = ml_score
+                heuristics.append({
+                    "name": "Neural Vision Classifier (ONNX)",
+                    "score": ml_score,
+                    "weight": 0.15,
+                    "contribution": round(ml_score * 0.15, 2),
+                    "explanation": "Executes ONNX deep convolutional neural network analyzing latent artifacts and high-pass residual filter responses."
+                })
+                if ml_res.get("findings"):
+                    for f in ml_res["findings"]:
+                        if ml_score >= 50:
+                            evidence_list.append(f)
+            except Exception as e:
+                pass
             
             # Multi-heuristic Non-linear Ensemble Scoring
             # In forensic science, independent physical tests agreeing on synthetic patterns
@@ -292,9 +312,9 @@ class AiDetectionService:
             top_3_mean = float(np.mean(sorted_scores[:3]))
             
             weights = {
-                'noise': 0.12, 'fft': 0.14, 'edge': 0.11, 'texture': 0.11,
-                'histogram': 0.06, 'entropy': 0.10, 'pixel': 0.08, 'color': 0.10,
-                'resampling': 0.08, 'format': 0.10
+                'noise': 0.11, 'fft': 0.12, 'edge': 0.10, 'texture': 0.10,
+                'histogram': 0.05, 'entropy': 0.09, 'pixel': 0.07, 'color': 0.09,
+                'resampling': 0.07, 'format': 0.06, 'ml_onnx': 0.14
             }
             weighted_mean = sum(scores[k] * weights.get(k, 0.10) for k in scores)
             

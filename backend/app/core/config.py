@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     supabase_storage_enabled: bool = False
     supabase_storage_bucket: str = "forensics"
 
+    # AI Agent & ML Settings
+    gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
+    gemini_model: str = "gemini-2.5-flash"
+    ml_model_path: str = "models/deepfake_detector.onnx"
+    ml_enabled: bool = True
+
     jwt_secret_key: str = "change-me-in-production"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30

@@ -17,3 +17,6 @@ reportlab==4.4.6
 numpy
 scipy
 opencv-python-headless
+onnx
+onnxruntime
+google-genai

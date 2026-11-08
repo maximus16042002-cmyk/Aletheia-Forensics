@@ -7,6 +7,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.cases import router as cases_router
 from app.api.v1.evidence import router as evidence_router
 from app.api.v1.endpoints.analysis import router as analysis_router
+from app.api.v1.endpoints.agent import router as agent_router
 from app.api.v1.reports import router as reports_router
 from app.api.v1.chain_of_custody import router as chain_of_custody_router
 from app.api.v1.audit_logs import router as audit_logs_router
@@ -69,6 +70,7 @@ app.include_router(cases_router, prefix=f"{settings.api_v1_prefix}/cases", tags=
 app.include_router(reports_router, prefix=f"{settings.api_v1_prefix}/cases")
 app.include_router(evidence_router, prefix=settings.api_v1_prefix, tags=["evidence"])
 app.include_router(analysis_router, prefix=settings.api_v1_prefix, tags=["analysis"])
+app.include_router(agent_router, prefix=settings.api_v1_prefix, tags=["agent"])
 app.include_router(chain_of_custody_router, prefix=f"{settings.api_v1_prefix}/chain-of-custody")
 app.include_router(audit_logs_router, prefix=f"{settings.api_v1_prefix}/audit-logs")
 
