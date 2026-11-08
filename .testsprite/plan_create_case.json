@@ -1,0 +1,13 @@
+{
+  "planSteps": [
+    { "type": "action", "description": "Navigate to http://127.0.0.1:5173/login" },
+    { "type": "action", "description": "Enter admin@aletheia.ai into the Operator ID email input" },
+    { "type": "action", "description": "Enter Admin123! into the Passkey password input" },
+    { "type": "action", "description": "Click the AUTHENTICATE button" },
+    { "type": "action", "description": "Click the New Case navigation link" },
+    { "type": "action", "description": "Enter 'Operation Chimera Audit' into the Case Title input" },
+    { "type": "action", "description": "Enter 'Forensic evaluation and synthetic anomaly detection for QA audit' into the Description textarea" },
+    { "type": "action", "description": "Click the Create Case button" },
+    { "type": "assertion", "description": "Verify the case details workspace opens displaying the case title Operation Chimera Audit" }
+  ]
+}

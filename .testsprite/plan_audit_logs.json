@@ -1,0 +1,10 @@
+{
+  "planSteps": [
+    { "type": "action", "description": "Navigate to http://127.0.0.1:5173/login" },
+    { "type": "action", "description": "Enter admin@aletheia.ai into the Operator ID email input" },
+    { "type": "action", "description": "Enter Admin123! into the Passkey password input" },
+    { "type": "action", "description": "Click the AUTHENTICATE button" },
+    { "type": "action", "description": "Click the Audit Ledger navigation link in the navigation menu" },
+    { "type": "assertion", "description": "Verify the cryptographic audit ledger table renders with log rows displaying timestamps, HTTP methods, and status codes" }
+  ]
+}

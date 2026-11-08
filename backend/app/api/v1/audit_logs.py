@@ -12,6 +12,7 @@ from app.schemas.audit_log import AuditLogListResponse
 
 router = APIRouter(tags=["audit_logs"])
 
+@router.get("", response_model=AuditLogListResponse)
 @router.get("/", response_model=AuditLogListResponse)
 def get_audit_logs(
     user_id: Optional[str] = Query(None),

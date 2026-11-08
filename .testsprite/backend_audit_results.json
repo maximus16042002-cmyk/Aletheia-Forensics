@@ -1,0 +1,259 @@
+{
+  "total": 36,
+  "passed": 36,
+  "failed": 0,
+  "tests": [
+    {
+      "test": "System Health Check (/health)",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 19.62,
+      "detail": "service: aletheia-backend"
+    },
+    {
+      "test": "Root Endpoint (/)",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 6.24,
+      "detail": "status: ok"
+    },
+    {
+      "test": "Auth: Reject Non-Existent User",
+      "status": "PASS",
+      "status_code": 401,
+      "latency_ms": 8.22,
+      "detail": "Detail: {'detail': 'Invalid email or password.', 'error_code': 'HTTP_ERROR', 'message': 'Invalid email or password.'}"
+    },
+    {
+      "test": "Auth: Reject Invalid Password",
+      "status": "PASS",
+      "status_code": 401,
+      "latency_ms": 50.21,
+      "detail": "Detail: {'detail': 'Invalid email or password.', 'error_code': 'HTTP_ERROR', 'message': 'Invalid email or password.'}"
+    },
+    {
+      "test": "Auth: Reject Invalid Input / Schema",
+      "status": "PASS",
+      "status_code": 422,
+      "latency_ms": 23.0,
+      "detail": "Detail: {'detail': [{'type': 'value_error', 'loc': ['body', 'email'], 'msg': 'value is not a valid email address: An email address must have an @-sign.', 'input': 'not-an-email', 'ctx': {'reason': 'An email address must have an @-sign.'}}, {'type': 'string_too_short', 'loc': ['body', 'password'], 'msg': 'String should have at least 1 character', 'input': '', 'ctx': {'min_length': 1}}]}"
+    },
+    {
+      "test": "Auth: Admin Login Success",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 75.49,
+      "detail": "Token acquired (length: 267)"
+    },
+    {
+      "test": "Auth: User Profile (/auth/me)",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 33.24,
+      "detail": "User ID: f7e506f5-9ec3-4e90-8d4e-9967bfa2529a"
+    },
+    {
+      "test": "Auth: Admin Role Check (/auth/admin-check)",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 5.78,
+      "detail": "Detail: {'status': 'ok', 'user_id': 'f7e506f5-9ec3-4e90-8d4e-9967bfa2529a'}"
+    },
+    {
+      "test": "Auth: Reject Tampered JWT Token",
+      "status": "PASS",
+      "status_code": 401,
+      "latency_ms": 22.5,
+      "detail": "Detail: {'detail': 'Invalid or expired access token.'}"
+    },
+    {
+      "test": "Cases: Statistics (/cases/stats)",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 7.09,
+      "detail": "Stats: {'total': 3, 'open': 3, 'closed': 0, 'critical': 3}"
+    },
+    {
+      "test": "Cases: List Cases (/cases)",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 25.68,
+      "detail": "Found 3 cases"
+    },
+    {
+      "test": "Cases: Create Case (/cases)",
+      "status": "PASS",
+      "status_code": 201,
+      "latency_ms": 37.25,
+      "detail": "Created Case ID: ff6ebfb7-5630-4615-9cd0-677e3368d9f0"
+    },
+    {
+      "test": "Cases: Retrieve Case Details",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 7.79,
+      "detail": "Case Number: CAS-2026-0004"
+    },
+    {
+      "test": "Cases: Update Case Details",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 15.15,
+      "detail": "Updated Priority: Critical"
+    },
+    {
+      "test": "Cases: Duplicate Case",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 14.85,
+      "detail": "Duplicated ID: 7e87e035-7b6e-49b7-8002-042e6a8217fe"
+    },
+    {
+      "test": "Cases: Export Case Data (JSON)",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 9.39,
+      "detail": "Export verified"
+    },
+    {
+      "test": "Cases: PDF Forensic Report Generation",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 31.88,
+      "detail": "PDF bytes: 5134"
+    },
+    {
+      "test": "Evidence: Upload Image Asset",
+      "status": "PASS",
+      "status_code": 201,
+      "latency_ms": 16.29,
+      "detail": "Evidence ID: 5c8cdf80-35d2-412a-987c-d4882885c9fb, Hash: None"
+    },
+    {
+      "test": "Evidence: Retrieve Evidence Metadata",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 20.21,
+      "detail": "Size: None bytes"
+    },
+    {
+      "test": "Evidence: Media URL Generator",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 11.67,
+      "detail": "URL: /api/v1/storage/file/CAS-2026-0004/ed65018b1968413f44aba6b2db19a24e7b049062c665b77d5244a9cf3615e10f_audit_sample.jpg"
+    },
+    {
+      "test": "Forensic Analysis: Run EXIF Engine",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 15.84,
+      "detail": "Engine status: PENDING"
+    },
+    {
+      "test": "Forensic Analysis: Run ELA Engine",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 18.52,
+      "detail": "Engine status: PENDING"
+    },
+    {
+      "test": "Forensic Analysis: Run COPY_MOVE Engine",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 132.42,
+      "detail": "Engine status: PENDING"
+    },
+    {
+      "test": "Forensic Analysis: Run AI_DETECTION Engine",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 17.44,
+      "detail": "Engine status: PENDING"
+    },
+    {
+      "test": "Forensic Analysis: Run FUSION Engine",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 31.67,
+      "detail": "Engine status: PENDING"
+    },
+    {
+      "test": "Forensic Analysis: List Analysis Results",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 29.14,
+      "detail": "Recorded 5 engine results"
+    },
+    {
+      "test": "Chain of Custody: Fetch Recent Ledger Entries",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 8.35,
+      "detail": "Recent entries: 36"
+    },
+    {
+      "test": "Chain of Custody: Prevent External Forgery (405)",
+      "status": "PASS",
+      "status_code": 405,
+      "latency_ms": 17.62,
+      "detail": "Direct external POST mutation correctly blocked (Immutable)"
+    },
+    {
+      "test": "Chain of Custody: Fetch Case Custody Log",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 32.01,
+      "detail": "Events: 11"
+    },
+    {
+      "test": "Chain of Custody: Fetch Evidence Custody Log",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 7.25,
+      "detail": "Events: 7"
+    },
+    {
+      "test": "Cases: Archive Case Dossier",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 13.66,
+      "detail": "Status: Archived"
+    },
+    {
+      "test": "Cases: Restore Case Dossier",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 33.34,
+      "detail": "Status: Open"
+    },
+    {
+      "test": "Audit Logs: Cryptographic Ledger Retrieval",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 24.34,
+      "detail": "Total entries logged: 206"
+    },
+    {
+      "test": "Security: Handle 404 for Non-Existent Entity",
+      "status": "PASS",
+      "status_code": 404,
+      "latency_ms": 6.05,
+      "detail": "Response: {'detail': 'Case not found', 'error_code': 'HTTP_ERROR', 'message': 'Case not found'}"
+    },
+    {
+      "test": "Security: SQL Injection Immunity in Search Filter",
+      "status": "PASS",
+      "status_code": 200,
+      "latency_ms": 7.23,
+      "detail": "Search returned gracefully: 0 items"
+    },
+    {
+      "test": "Validation: Reject Invalid Analysis Engine",
+      "status": "PASS",
+      "status_code": 400,
+      "latency_ms": 7.78,
+      "detail": "Response: {'error_code': 'UNSUPPORTED_ANALYSIS', 'message': \"Analysis type 'MALICIOUS_ENGINE_NAME' is not supported.\", 'detail': \"Analysis type 'MALICIOUS_ENGINE_NAME' is not supported.\"}"
+    }
+  ]
+}

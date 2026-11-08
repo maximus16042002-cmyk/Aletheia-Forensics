@@ -54,6 +54,11 @@ apiClient.interceptors.response.use(
       requestUrl.includes("/auth/login") ||
       requestUrl.includes("/auth/refresh")
     ) {
+      // Ignore intentional cancellations
+      if (axios.isCancel(error)) {
+        return Promise.reject(error);
+      }
+
       // Global Error Toasts for common faults
       if (!error.response && error.request) {
         toast.error("Network Failure", { description: "Could not connect to the forensics subsystem." });

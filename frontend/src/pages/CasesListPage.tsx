@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
@@ -157,10 +157,18 @@ export function CasesListPage() {
   const navigate = useNavigate();
   const [filterTab, setFilterTab] = useState<"ALL" | "CRITICAL" | "VERIFIED" | "PENDING">("ALL");
   const [sortBy, setSortBy] = useState<"NEWEST" | "OLDEST" | "PRIORITY">("NEWEST");
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 250);
+    return () => clearTimeout(handler);
+  }, [search]);
 
   const { data: cases, isLoading, error } = useQuery({
-    queryKey: ["cases", search],
-    queryFn: () => casesApi.list({ search: search || undefined }),
+    queryKey: ["cases", debouncedSearch],
+    queryFn: () => casesApi.list({ search: debouncedSearch || undefined }),
   });
 
   const { data: auditEvents } = useQuery({

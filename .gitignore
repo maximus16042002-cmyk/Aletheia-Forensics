@@ -20,3 +20,7 @@ frontend/.env
 storage_data/
 *.sqlite3
 aletheia_dev.db
+
+# TestSprite artifacts
+.testsprite/runs/
+

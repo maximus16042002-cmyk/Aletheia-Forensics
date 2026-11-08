@@ -1,0 +1,12 @@
+{
+  "planSteps": [
+    { "type": "action", "description": "Navigate to http://127.0.0.1:5173/login" },
+    { "type": "action", "description": "Enter admin@aletheia.ai into the Operator ID email input" },
+    { "type": "action", "description": "Enter Admin123! into the Passkey password input" },
+    { "type": "action", "description": "Click the AUTHENTICATE button" },
+    { "type": "action", "description": "Navigate to http://127.0.0.1:5173/cases/97857854-7bea-47c7-80f7-29a9566abac2" },
+    { "type": "action", "description": "Click the evidence item in the left evidence hierarchy tree" },
+    { "type": "action", "description": "Click the Forensic Fusion button in the Inspection Modules toolbar" },
+    { "type": "assertion", "description": "Verify the Forensic Fusion Intelligence modal opens displaying the Authenticity Index and the Download PDF Report button" }
+  ]
+}

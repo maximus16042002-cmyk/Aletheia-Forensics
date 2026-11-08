@@ -1,0 +1,11 @@
+{
+  "planSteps": [
+    { "type": "action", "description": "Navigate to http://127.0.0.1:5173/login" },
+    { "type": "action", "description": "Enter admin@aletheia.ai into the Operator ID email input" },
+    { "type": "action", "description": "Enter Admin123! into the Passkey password input" },
+    { "type": "action", "description": "Click the AUTHENTICATE button" },
+    { "type": "action", "description": "Click the Cases & Vault navigation link" },
+    { "type": "action", "description": "Type 'Automated QA' into the search input" },
+    { "type": "assertion", "description": "Verify the case list displays matching case records with title Automated QA Verification Case" }
+  ]
+}
