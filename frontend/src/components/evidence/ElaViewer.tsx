@@ -324,14 +324,14 @@ export function ElaViewer({ data, originalImageUrl, elaImageUrl, caseId, onClose
             </div>
             
             {/* Global Verdict */}
-            <div className={`v3-glass-panel p-4 rounded-lg border-l-2 ${isHighRisk ? 'border-l-[#ff007f]' : 'border-l-[#00dbe9]'}`}>
+            <div className={`v3-glass-panel p-4 rounded-lg border-l-2 ${isHighRisk ? 'border-l-[#ff007f]' : score > 20 ? 'border-l-[#ffb4ab]' : 'border-l-[#00dbe9]'}`}>
               <p className="font-['Space_Mono'] text-[10px] font-bold text-[#b9cacb] mb-2 tracking-widest uppercase">Global Verdict</p>
               <div className="flex items-center justify-between">
-                <span className={`font-['Geist'] text-[18px] font-semibold ${isHighRisk ? 'text-[#ff007f]' : 'text-[#00dbe9]'}`}>
-                  [{isHighRisk ? 'Manipulated' : 'Authentic'}]
+                <span className={`font-['Geist'] text-[15px] font-semibold ${isHighRisk ? 'text-[#ff007f]' : 'text-[#00dbe9]'}`}>
+                  [{data.interpretation || (isHighRisk ? 'Manipulated' : 'Authentic')}]
                 </span>
-                <span className="font-['Space_Mono'] text-[12px] text-[#b9cacb] bg-[#353534]/50 px-2 py-1 rounded">
-                  {isHighRisk ? 'High Severity' : 'Verified'}
+                <span className="font-['Space_Mono'] text-[11px] text-[#b9cacb] bg-[#353534]/50 px-2 py-1 rounded">
+                  {isHighRisk ? 'High Severity' : score < 15 ? 'Low Variance' : 'Verified'}
                 </span>
               </div>
             </div>
@@ -339,13 +339,13 @@ export function ElaViewer({ data, originalImageUrl, elaImageUrl, caseId, onClose
             {/* Metrics Grid */}
             <div className="grid grid-cols-2 gap-px bg-[#3b494b]/30 rounded-lg overflow-hidden border border-[#3b494b]/30">
               <div className="bg-[#201f1f] p-3 flex flex-col">
-                <span className="font-['Space_Mono'] text-[10px] font-bold text-[#b9cacb] mb-1 tracking-widest uppercase">Confidence</span>
+                <span className="font-['Space_Mono'] text-[10px] font-bold text-[#b9cacb] mb-1 tracking-widest uppercase">Anomaly Index</span>
                 <span className="font-['Space_Mono'] text-[18px] text-[#00dbe9]">{score.toFixed(1)}%</span>
               </div>
               <div className="bg-[#201f1f] p-3 flex flex-col">
-                <span className="font-['Space_Mono'] text-[10px] font-bold text-[#b9cacb] mb-1 tracking-widest uppercase">Forgery Prob.</span>
+                <span className="font-['Space_Mono'] text-[10px] font-bold text-[#b9cacb] mb-1 tracking-widest uppercase">Splicing Prob.</span>
                 <span className={`font-['Space_Mono'] text-[18px] ${isHighRisk ? 'text-[#ff007f]' : 'text-[#e9b3ff]'}`}>
-                  {isHighRisk ? '88.0%' : '12.0%'}
+                  {score.toFixed(1)}%
                 </span>
               </div>
             </div>

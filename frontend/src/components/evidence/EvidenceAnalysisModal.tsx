@@ -32,6 +32,7 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
   const [originalImageUrl, setOriginalImageUrl] = useState<string | null>(null);
   const [elaImageUrl, setElaImageUrl] = useState<string | null>(null);
   const [copyMoveImageUrl, setCopyMoveImageUrl] = useState<string | null>(null);
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   const { data: analysis, isLoading, error, refetch } = useQuery({
     queryKey: ["analysis", evidenceId, analysisType, analysisId],
@@ -103,6 +104,7 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
     async function fetchUrls() {
       if (isOpen && analysis?.status === "COMPLETED" && analysis.id) {
         try {
+          setUrlError(null);
           const origUrl = await storageApi.getEvidenceUrl(evidenceId);
           setOriginalImageUrl(origUrl);
 
@@ -113,8 +115,9 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
             const cmUrl = await storageApi.getAnalysisUrl(evidenceId, analysis.id);
             setCopyMoveImageUrl(cmUrl);
           }
-        } catch (err) {
+        } catch (err: any) {
           console.error("Failed to fetch signed URLs", err);
+          setUrlError(err?.message || "Failed to load forensic image artifacts.");
         }
       }
     }
@@ -337,6 +340,20 @@ export function EvidenceAnalysisModal({ isOpen, onClose, caseId, evidenceId, ana
                 <p className="text-[13px] font-medium">Loading secure image URLs...</p>
               </div>
             )
+          ) : urlError ? (
+            <div className="flex flex-col items-center justify-center h-64 text-error bg-error/10 rounded-lg border border-error/20 p-6 text-center">
+              <h3 className="text-sm font-semibold mb-2">Visualization Load Error</h3>
+              <p className="text-[13px] opacity-80 max-w-md mb-4">{urlError}</p>
+              <button
+                onClick={() => {
+                  setUrlError(null);
+                  refetch();
+                }}
+                className="px-4 py-2 rounded-lg bg-surface-container-high border border-outline-variant text-on-surface text-xs font-medium hover:bg-surface-bright"
+              >
+                Retry Loading
+              </button>
+            </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 text-white/50">
               <Loader2 className="w-8 h-8 animate-spin mb-4 text-[#00dbe9]" />

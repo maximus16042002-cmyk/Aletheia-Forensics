@@ -252,7 +252,7 @@ class AnalysisService:
                 if any(sw in software_lower for sw in suspicious_software):
                     observations.append(f"Editing software signature detected: {metadata.get('software')}")
                     
-                if not metadata.get("creation_timestamp"):
+                if not metadata.get("creation_timestamp") or metadata.get("creation_timestamp") == "Not Available":
                     observations.append("Missing original capture timestamp (DateTimeOriginal).")
                     
                 camera_make_val = metadata.get("camera_make")

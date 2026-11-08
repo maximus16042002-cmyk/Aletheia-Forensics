@@ -91,7 +91,10 @@ class ELAService:
         score = int(min(100, max(0, score)))
 
         if score <= 15:
-            interpretation = "Likely Authentic"
+            if avg_diff < 0.9 and max_diff <= 15:
+                interpretation = "Uniform Low Variance (Direct Render / Non-JPEG Source)"
+            else:
+                interpretation = "Likely Authentic JPEG Grid"
         elif score <= 35:
             interpretation = "Minor Compression Inconsistencies Detected"
         elif score <= 60:
@@ -115,6 +118,7 @@ class ELAService:
             "ela_anomaly_score": score,
             "interpretation": interpretation,
             "dimensions": f"{width}x{height}",
+            "compression_profile": "Lossless / Direct Render" if avg_diff < 0.9 and max_diff <= 15 else "Standard JPEG Quantization",
         }
 
         return ela_bytes, result_data

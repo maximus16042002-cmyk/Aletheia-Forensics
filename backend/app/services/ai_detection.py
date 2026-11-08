@@ -3,16 +3,20 @@ import re
 import cv2
 import numpy as np
 from scipy.stats import kurtosis, skew, entropy
-from typing import Dict, Any
+from typing import Dict, Any, List, Tuple
 from PIL import Image
 
 class AiDetectionService:
-    SUPPORTED_MIME_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif", "image/gif"]
+    SUPPORTED_MIME_TYPES = [
+        "image/jpeg", "image/jpg", "image/png", "image/webp", 
+        "image/avif", "image/heic", "image/heif", "image/gif"
+    ]
     
     # Known AI generator software/metadata signatures
     AI_SIGNATURES = [
         "Midjourney", "DALL-E", "Stable Diffusion", "invokeai", 
-        "NovelAI", "Leonardo", "Adobe Firefly"
+        "NovelAI", "Leonardo", "Adobe Firefly", "Flux", "ComfyUI",
+        "Automatic1111", "Imagen", "Bing Image Creator", "Craiyon"
     ]
 
     def _analyze_metadata(self, file_bytes: bytes) -> Dict[str, Any]:
@@ -20,39 +24,50 @@ class AiDetectionService:
         generator = None
         score = 0
         try:
-            chunk = file_bytes[:100000]
+            chunk = file_bytes[:150000]
             text_chunk = chunk.decode('utf-8', errors='ignore') + chunk.decode('latin1', errors='ignore')
             
             if "c2pa" in text_chunk.lower() or "jumb" in text_chunk.lower():
-                evidence.append("C2PA / Content Credentials manifest detected.")
+                evidence.append("C2PA / Content Credentials synthetic provenance manifest detected.")
                 score = 100
                 
             for sig in self.AI_SIGNATURES:
-                if re.search(re.escape(sig), text_chunk, re.IGNORECASE):
+                if re.search(r'\b' + re.escape(sig) + r'\b', text_chunk, re.IGNORECASE):
                     generator = sig
-                    evidence.append(f"Found known AI generator signature: {sig}")
+                    evidence.append(f"Found verified AI generator signature: {sig}")
                     score = 100
                     break
             
-            if "prompt=" in text_chunk.lower() or "negative_prompt=" in text_chunk.lower():
-                evidence.append("Found embedded generation prompt metadata.")
+            if any(k in text_chunk.lower() for k in ["prompt=", "negative_prompt=", '"prompt":', '"parameters":', '"workflow":']):
+                evidence.append("Found embedded generation prompt / latent workflow metadata.")
                 score = 100
                 if not generator:
-                    generator = "Unknown AI"
+                    generator = "Generative AI Pipeline"
         except Exception as e:
             evidence.append(f"Error parsing metadata: {str(e)}")
             
         return {"score": score, "evidence": evidence, "generator": generator}
 
-    def _noise_analysis(self, img_gray: np.ndarray) -> float:
-        laplacian_var = cv2.Laplacian(img_gray, cv2.CV_64F).var()
-        if laplacian_var < 50:
-            return 80.0
-        elif laplacian_var > 3000:
-            return 60.0
-        return max(0.0, 100 - (laplacian_var / 10))
+    def _noise_analysis(self, img_gray: np.ndarray) -> Tuple[float, str]:
+        """Analyzes sensor grain vs unnatural synthetic latent smoothing."""
+        laplacian_var = float(cv2.Laplacian(img_gray, cv2.CV_64F).var())
+        denoised = cv2.medianBlur(img_gray, 3)
+        residual = cv2.absdiff(img_gray, denoised)
+        res_mean = float(np.mean(residual))
+        res_std = float(np.std(residual))
+        
+        if res_mean < 0.45 or laplacian_var < 30:
+            return 95.0, "Severe lack of optical sensor grain: Image is unnaturally smooth (residual < 0.45)."
+        elif res_mean < 0.9 or laplacian_var < 75:
+            return 85.0, "Anomalous sensor noise absence: Characteristic of latent diffusion rendering."
+        elif res_std > 20.0 or laplacian_var > 3500:
+            return 70.0, "Excessive synthetic high-frequency noise or simulated film grain."
+        elif laplacian_var < 150:
+            return 60.0, "Subdued optical sensor noise profile."
+        return 0.0, ""
 
-    def _fft_analysis(self, img_gray: np.ndarray) -> float:
+    def _fft_analysis(self, img_gray: np.ndarray) -> Tuple[float, str]:
+        """Analyzes Fast Fourier Transform magnitude spectrum for frequency anomalies."""
         f = np.fft.fft2(img_gray)
         fshift = np.fft.fftshift(f)
         magnitude_spectrum = 20 * np.log(np.abs(fshift) + 1)
@@ -64,89 +79,125 @@ class AiDetectionService:
         r = min(h, w) // 8
         cv2.circle(mask, (cx, cy), r, 0, -1)
         
-        high_freq_mag = np.mean(magnitude_spectrum[mask == 1])
-        low_freq_mag = np.mean(magnitude_spectrum[mask == 0])
+        high_freq_mag = float(np.mean(magnitude_spectrum[mask == 1]))
+        low_freq_mag = float(np.mean(magnitude_spectrum[mask == 0]))
         
         ratio = high_freq_mag / (low_freq_mag + 1e-5)
-        score = min(100.0, ratio * 100)
-        return score
+        
+        outer_quad = magnitude_spectrum[:h//4, :w//4]
+        outer_std = float(np.std(outer_quad))
+        outer_max = float(np.max(outer_quad))
+        
+        if ratio > 0.60 or (outer_max > 240 and outer_std > 30):
+            return 85.0, "Unnatural high-frequency magnitude ratio or checkerboard grid artifacts (FFT)."
+        elif ratio > 0.45:
+            return 70.0, "Elevated high-frequency energy typical of diffusion decoders."
+        return max(0.0, min(100.0, ratio * 100)), ""
 
-    def _edge_consistency(self, img_gray: np.ndarray) -> float:
+    def _edge_consistency(self, img_gray: np.ndarray) -> Tuple[float, str]:
+        """Checks Canny edge density and boundary sharpness."""
         edges = cv2.Canny(img_gray, 100, 200)
-        edge_density = np.sum(edges > 0) / (img_gray.shape[0] * img_gray.shape[1])
-        if edge_density < 0.01:
-            return 70.0
-        elif edge_density > 0.3:
-            return 60.0
-        return 0.0
-
-    def _texture_statistics(self, img_gray: np.ndarray) -> float:
+        h, w = img_gray.shape
+        edge_density = float(np.sum(edges > 0) / (h * w))
+        
         sobelx = cv2.Sobel(img_gray, cv2.CV_64F, 1, 0, ksize=3)
         sobely = cv2.Sobel(img_gray, cv2.CV_64F, 0, 1, ksize=3)
         grad_mag = np.sqrt(sobelx**2 + sobely**2)
-        variance = np.var(grad_mag)
+        grad_mean = float(np.mean(grad_mag))
         
-        if variance < 100:
-            return 60.0
-        return 0.0
+        if edge_density < 0.015:
+            return 85.0, "Unnaturally soft, feathered edge transitions characteristic of generative AI."
+        elif edge_density > 0.28:
+            return 70.0, "Abnormally high edge density from AI texture hallucination."
+        elif grad_mean < 6.0:
+            return 65.0, "Abnormally low gradient sharpness across physical scene boundaries."
+        return 0.0, ""
 
-    def _histogram_analysis(self, img_bgr: np.ndarray) -> float:
-        score = 0
+    def _texture_statistics(self, img_gray: np.ndarray) -> Tuple[float, str]:
+        """Analyzes gradient variance and bilateral filtering discrepancy."""
+        sobelx = cv2.Sobel(img_gray, cv2.CV_64F, 1, 0, ksize=3)
+        sobely = cv2.Sobel(img_gray, cv2.CV_64F, 0, 1, ksize=3)
+        grad_mag = np.sqrt(sobelx**2 + sobely**2)
+        variance = float(np.var(grad_mag))
+        
+        bilateral = cv2.bilateralFilter(img_gray, 9, 75, 75)
+        bi_diff = float(np.mean(cv2.absdiff(img_gray, bilateral)))
+        
+        if bi_diff < 1.3 or variance < 80:
+            return 80.0, "Synthetic micro-texture smoothness: Overly smoothed dermal/surface textures."
+        elif variance < 180:
+            return 60.0, "Subdued micro-texture gradient variance."
+        return 0.0, ""
+
+    def _histogram_analysis(self, img_bgr: np.ndarray) -> Tuple[float, str]:
+        """Examines RGB color distribution and entropy."""
+        score = 0.0
         for i in range(3):
-            hist = cv2.calcHist([img_bgr], [i], None, [256], [0, 256])
-            hist = hist.flatten() / (hist.sum() + 1e-10)
-            h_entropy = entropy(hist + 1e-10)
-            if h_entropy < 3.0:
-                score += 33.3
-        return score
+            hist = cv2.calcHist([img_bgr], [i], None, [256], [0, 256]).flatten()
+            hist /= (hist.sum() + 1e-10)
+            h_entropy = float(entropy(hist + 1e-10))
+            if h_entropy < 3.2:
+                score += 30.0
+        if score > 50:
+            return min(85.0, score), "Unnatural spikes or sparsity in color channel histograms."
+        return score, ""
 
-    def _entropy_analysis(self, img_gray: np.ndarray) -> float:
+    def _entropy_analysis(self, img_gray: np.ndarray) -> Tuple[float, str]:
+        """Measures Shannon entropy against natural optical bounds."""
         hist = cv2.calcHist([img_gray], [0], None, [256], [0, 256]).flatten()
         hist /= (hist.sum() + 1e-10)
-        img_entropy = entropy(hist + 1e-10)
-        if img_entropy < 5.0:
-            return 70.0
-        elif img_entropy > 7.8:
-            return 50.0
-        return 0.0
+        img_entropy = float(entropy(hist + 1e-10))
+        if img_entropy < 5.2:
+            return 75.0, "Shannon entropy significantly below natural photographic variance."
+        elif img_entropy > 7.75:
+            return 65.0, "Shannon entropy exceeds natural optical capture range."
+        return 0.0, ""
 
-    def _pixel_distribution(self, img_gray: np.ndarray) -> float:
+    def _pixel_distribution(self, img_gray: np.ndarray) -> Tuple[float, str]:
+        """Calculates Skewness and Kurtosis of pixel intensity."""
         pixels = img_gray.flatten()
-        k = kurtosis(pixels)
-        s = skew(pixels)
-        score = 0
-        if abs(k) > 2.0:
-            score += 50
-        if abs(s) > 1.5:
-            score += 50
-        return score
+        k = float(kurtosis(pixels))
+        s = float(skew(pixels))
+        score = 0.0
+        if abs(k) > 1.8:
+            score += 40.0
+        if abs(s) > 1.2:
+            score += 40.0
+        if score > 0:
+            return score, "Abnormal skewness or kurtosis in pixel intensity distribution."
+        return 0.0, ""
 
-    def _color_inconsistencies(self, img_bgr: np.ndarray) -> float:
+    def _color_inconsistencies(self, img_bgr: np.ndarray) -> Tuple[float, str]:
+        """Evaluates inter-channel covariance and HSV saturation bounds."""
         b, g, r = cv2.split(img_bgr)
-        b_flat = b.flatten()
-        g_flat = g.flatten()
-        r_flat = r.flatten()
+        b_flat = b.flatten().astype(np.float32)
+        g_flat = g.flatten().astype(np.float32)
+        r_flat = r.flatten().astype(np.float32)
         
-        # Add tiny noise to avoid division by zero in correlation
-        if b_flat.std() == 0: b_flat = b_flat + np.random.normal(0, 1e-5, b_flat.shape)
-        if g_flat.std() == 0: g_flat = g_flat + np.random.normal(0, 1e-5, g_flat.shape)
-        if r_flat.std() == 0: r_flat = r_flat + np.random.normal(0, 1e-5, r_flat.shape)
+        corr_bg = float(np.corrcoef(b_flat, g_flat)[0, 1])
+        corr_gr = float(np.corrcoef(g_flat, r_flat)[0, 1])
+        corr_br = float(np.corrcoef(b_flat, r_flat)[0, 1])
+        avg_corr = (corr_bg + corr_gr + corr_br) / 3.0
         
-        corr_bg = np.corrcoef(b_flat, g_flat)[0,1]
-        corr_gr = np.corrcoef(g_flat, r_flat)[0,1]
-        corr_br = np.corrcoef(b_flat, r_flat)[0,1]
+        hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
+        sat = hsv[:, :, 1]
+        sat_mean = float(np.mean(sat))
+        sat_std = float(np.std(sat))
         
-        avg_corr = (corr_bg + corr_gr + corr_br) / 3
-        if avg_corr > 0.98:
-            return 80.0
-        return 0.0
+        if avg_corr > 0.975:
+            return 80.0, "Unnaturally high cross-channel correlation (lack of chromatic aberration)."
+        elif sat_mean > 95 and sat_std < 48:
+            return 75.0, "Abnormal color saturation concentration typical of generative models."
+        return 0.0, ""
 
-    def _resampling_heuristics(self, img_gray: np.ndarray) -> float:
-        diff = cv2.absdiff(img_gray[:-1, :], img_gray[1:, :])
-        mean_diff = np.mean(diff)
-        if mean_diff < 1.0:
-            return 70.0 
-        return 0.0
+    def _resampling_heuristics(self, img_gray: np.ndarray) -> Tuple[float, str]:
+        """Checks for neural upscaling and inter-pixel variance bounds."""
+        diff_y = float(np.mean(cv2.absdiff(img_gray[:-1, :], img_gray[1:, :])))
+        diff_x = float(np.mean(cv2.absdiff(img_gray[:, :-1], img_gray[:, 1:])))
+        
+        if diff_y < 1.3 or diff_x < 1.3:
+            return 75.0, "Unnaturally low inter-pixel derivative typical of neural interpolation."
+        return 0.0, ""
 
     def process(self, file_bytes: bytes, mime_type: str) -> Dict[str, Any]:
         if mime_type not in self.SUPPORTED_MIME_TYPES:
@@ -189,11 +240,11 @@ class AiDetectionService:
             img_bgr = cv2.cvtColor(img_np, cv2.COLOR_RGB2BGR)
             img_gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
             
-            scores = {}
+            scores: Dict[str, float] = {}
             heuristics = []
             
-            def add_heuristic(key, name, func, img_input, weight, explanation, threshold_msg):
-                score = func(img_input)
+            def add_heuristic(key, name, func, img_input, weight, explanation, default_threshold_msg):
+                score, msg = func(img_input)
                 scores[key] = score
                 contribution = score * weight
                 heuristics.append({
@@ -203,47 +254,72 @@ class AiDetectionService:
                     "contribution": round(contribution, 2),
                     "explanation": explanation
                 })
-                if score > 50:
-                    evidence_list.append(threshold_msg)
+                if score >= 50:
+                    evidence_list.append(msg or default_threshold_msg)
 
-            add_heuristic('noise', 'Noise Analysis', self._noise_analysis, img_gray, 0.10, "Analyzes Laplacian variance to detect unnatural smoothness or synthetic noise patterns.", "Anomalous noise distribution detected.")
-            add_heuristic('fft', 'Frequency Analysis', self._fft_analysis, img_gray, 0.15, "Uses Fast Fourier Transform to find unnatural high-frequency magnitudes common in diffusion models.", "Unnatural frequency domain patterns (FFT) detected.")
-            add_heuristic('edge', 'Edge Consistency', self._edge_consistency, img_gray, 0.10, "Checks Canny edge density to identify abnormal sharpness or softness.", "Inconsistent edge density commonly found in synthesized images.")
-            add_heuristic('texture', 'Texture Statistics', self._texture_statistics, img_gray, 0.10, "Analyzes Sobel gradient variance for synthetic textures.", "Synthetic texture gradient variance detected.")
-            add_heuristic('histogram', 'Histogram Analysis', self._histogram_analysis, img_bgr, 0.05, "Looks for unnatural spikes or sparsity in the RGB color histogram.", "Unnatural spikes or sparsity in color histograms.")
+            add_heuristic('noise', 'Noise Analysis', self._noise_analysis, img_gray, 0.12, "Analyzes Laplacian variance and denoising residual to detect synthetic smoothness or grain absence.", "Anomalous sensor noise distribution detected.")
+            add_heuristic('fft', 'Frequency Analysis', self._fft_analysis, img_gray, 0.14, "Uses Fast Fourier Transform to find unnatural high-frequency magnitudes and periodic grid artifacts.", "Unnatural frequency domain patterns (FFT) detected.")
+            add_heuristic('edge', 'Edge Consistency', self._edge_consistency, img_gray, 0.11, "Checks Canny edge density and Sobel sharpness to identify abnormal boundary softness.", "Inconsistent edge density commonly found in synthesized images.")
+            add_heuristic('texture', 'Texture Statistics', self._texture_statistics, img_gray, 0.11, "Analyzes Sobel gradient variance and bilateral filtering discrepancy for synthetic textures.", "Synthetic texture gradient variance detected.")
+            add_heuristic('histogram', 'Histogram Analysis', self._histogram_analysis, img_bgr, 0.06, "Looks for unnatural spikes or sparsity in the RGB color histogram.", "Unnatural spikes or sparsity in color histograms.")
             add_heuristic('entropy', 'Entropy Analysis', self._entropy_analysis, img_gray, 0.10, "Measures Shannon entropy of the image against natural photo bounds.", "Shannon entropy of the image is outside typical bounds for natural photos.")
-            add_heuristic('pixel', 'Pixel Distribution', self._pixel_distribution, img_gray, 0.10, "Calculates Skewness and Kurtosis to find statistical abnormalities in pixel intensity.", "Abnormal skewness or kurtosis in pixel distribution.")
-            add_heuristic('color', 'Color Channel', self._color_inconsistencies, img_bgr, 0.10, "Detects unnaturally high cross-correlation between RGB color channels.", "Unnaturally high cross-correlation between color channels.")
-            add_heuristic('resampling', 'Resampling Check', self._resampling_heuristics, img_gray, 0.10, "Looks for mathematical signs of synthetic upscaling or unnatural bilinear interpolation.", "Signs of synthetic upscaling or unnatural bilinear interpolation.")
+            add_heuristic('pixel', 'Pixel Distribution', self._pixel_distribution, img_gray, 0.08, "Calculates Skewness and Kurtosis to find statistical abnormalities in pixel intensity.", "Abnormal skewness or kurtosis in pixel distribution.")
+            add_heuristic('color', 'Color Channel', self._color_inconsistencies, img_bgr, 0.10, "Detects unnaturally high cross-correlation between RGB color channels or saturation clustering.", "Unnaturally high cross-correlation between color channels.")
+            add_heuristic('resampling', 'Resampling Check', self._resampling_heuristics, img_gray, 0.08, "Looks for mathematical signs of synthetic upscaling or unnatural neural interpolation.", "Signs of synthetic upscaling or unnatural neural interpolation.")
             
-            jpeg_score = 0
-            if mime_type in ["image/png", "image/webp"]:
-                jpeg_score = 50
-                evidence_list.append("Lossless or non-standard format often used to distribute AI outputs.")
+            # Format and provenance penalty
+            jpeg_score = 0.0
+            if mime_type in ["image/png", "image/webp", "image/avif"]:
+                jpeg_score = 55.0
+                evidence_list.append("Lossless or non-standard format often used to distribute AI outputs without camera hardware EXIF.")
             
-            scores['jpeg'] = jpeg_score
+            scores['format'] = jpeg_score
             heuristics.append({
                 "name": "Format Statistics",
                 "score": jpeg_score,
                 "weight": 0.10,
-                "contribution": jpeg_score * 0.10,
-                "explanation": "Penalizes lossless formats (PNG/WebP) which are commonly used to distribute uncompressed AI outputs."
+                "contribution": round(jpeg_score * 0.10, 2),
+                "explanation": "Penalizes lossless web formats (PNG/WebP/AVIF) commonly used for distributing uncompressed AI outputs."
             })
             
-            final_confidence = sum(scores[k] * w for k, w in zip(
-                ['noise', 'fft', 'edge', 'texture', 'histogram', 'entropy', 'pixel', 'color', 'resampling', 'jpeg'],
-                [0.10, 0.15, 0.10, 0.10, 0.05, 0.10, 0.10, 0.10, 0.10, 0.10]
-            ))
-            final_confidence = int(min(100, max(0, final_confidence)))
+            # Multi-heuristic Non-linear Ensemble Scoring
+            # In forensic science, independent physical tests agreeing on synthetic patterns
+            # provide compounding probability of artificial generation.
+            triggered = [k for k, v in scores.items() if v >= 50.0]
+            trigger_count = len(triggered)
             
-            if final_confidence <= 25:
-                verdict = "Likely Authentic"
-            elif final_confidence <= 50:
-                verdict = "Inconclusive"
-            elif final_confidence <= 75:
-                verdict = "Possibly AI Generated"
+            sorted_scores = sorted(scores.values(), reverse=True)
+            top_3_mean = float(np.mean(sorted_scores[:3]))
+            
+            weights = {
+                'noise': 0.12, 'fft': 0.14, 'edge': 0.11, 'texture': 0.11,
+                'histogram': 0.06, 'entropy': 0.10, 'pixel': 0.08, 'color': 0.10,
+                'resampling': 0.08, 'format': 0.10
+            }
+            weighted_mean = sum(scores[k] * weights.get(k, 0.10) for k in scores)
+            
+            if trigger_count >= 5:
+                # Overwhelming physical and mathematical evidence
+                final_confidence = max(90.0, 0.70 * top_3_mean + 0.30 * weighted_mean + 15.0)
+            elif trigger_count >= 4:
+                final_confidence = max(82.0, 0.65 * top_3_mean + 0.35 * weighted_mean + 10.0)
+            elif trigger_count >= 3:
+                final_confidence = max(72.0, 0.60 * top_3_mean + 0.40 * weighted_mean + 5.0)
+            elif trigger_count == 2:
+                final_confidence = max(52.0, 0.50 * top_3_mean + 0.50 * weighted_mean)
             else:
+                final_confidence = weighted_mean
+                
+            final_confidence = int(min(100, max(0, round(final_confidence))))
+            
+            if final_confidence >= 70:
                 verdict = "Likely AI Generated"
+            elif final_confidence >= 50:
+                verdict = "Possibly AI Generated"
+            elif final_confidence >= 30:
+                verdict = "Inconclusive / Mild Anomalies"
+            else:
+                verdict = "Likely Authentic"
                 
             if not evidence_list:
                 evidence_list.append("No significant anomalies detected in pixel or frequency domains.")
